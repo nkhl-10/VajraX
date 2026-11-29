@@ -20,7 +20,7 @@ class LegalTextsMatchPublicCopiesTest {
     @Test
     fun effectiveDateMatches() {
         val md = File("../doc/legal/privacy-policy.md").readText()
-        assertEquals("Effective ${LegalTexts.EFFECTIVE_DATE}", Regex("Effective [^\\n]+").find(md)!!.value)
+        assertEquals("Effective ${LegalTexts.EFFECTIVE_DATE}", Regex("Effective [^\\r\\n]+").find(md)!!.value)
     }
 
     /** Headings, paragraphs and bullets in reading order, from the Markdown. */

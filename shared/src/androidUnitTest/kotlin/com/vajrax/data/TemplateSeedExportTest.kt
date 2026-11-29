@@ -25,7 +25,7 @@ class TemplateSeedExportTest {
             seed.parentFile.mkdirs()
             seed.writeText(expected)
         }
-        assertEquals(expected, seed.readText(), "Template library changed: run this test with UPDATE_TEMPLATE_SEED=1")
+        assertEquals(expected, seed.readText().replace("\r\n", "\n"), "Template library changed: run this test with UPDATE_TEMPLATE_SEED=1")
     }
 
     @Test

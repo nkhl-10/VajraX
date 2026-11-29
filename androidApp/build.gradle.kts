@@ -13,7 +13,7 @@ kotlin {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         }
     }
-    
+
     sourceSets {
         androidMain.dependencies {
             implementation(project(":shared"))
@@ -33,6 +33,26 @@ val localProperties = Properties().apply {
 }
 
 fun localSetting(key: String): String = (localProperties.getProperty(key) ?: "").replace("\"", "")
+
+val signingProperties = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+
+fun signingSetting(propKey: String, envKey: String): String =
+    signingProperties.getProperty(propKey)
+        ?: localProperties.getProperty(propKey)
+        ?: System.getenv(envKey)
+        ?: ""
+
+val releaseStorePath = signingSetting("vajrax.signing.storeFile", "VAJRAX_KEYSTORE_PATH").trim().removeSurrounding("\"")
+val releaseStorePassword = signingSetting("vajrax.signing.storePassword", "VAJRAX_KEYSTORE_PASSWORD")
+val releaseKeyAlias = signingSetting("vajrax.signing.keyAlias", "VAJRAX_KEY_ALIAS").trim()
+val releaseKeyPassword = signingSetting("vajrax.signing.keyPassword", "VAJRAX_KEY_PASSWORD")
+val releaseKeystoreFile = releaseStorePath.takeIf { it.isNotEmpty() }?.let { rootProject.file(it) }
+val hasReleaseSigning = releaseKeystoreFile?.exists() == true &&
+    releaseStorePassword.isNotEmpty() &&
+    releaseKeyAlias.isNotEmpty() &&
+    releaseKeyPassword.isNotEmpty()
 
 android {
     namespace = "com.vajrax.android"
@@ -54,6 +74,17 @@ android {
         buildConfigField("String", "API_BASE_URL", "\"${localSetting("vajrax.api.url")}\"")
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseKeystoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     sourceSets {
         getByName("main") {
             manifest.srcFile("src/androidMain/AndroidManifest.xml")
@@ -69,7 +100,11 @@ android {
         }
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {

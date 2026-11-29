@@ -8,7 +8,11 @@ plugins {
 // The wire format between the apps and the server: request/response bodies, paths, limits and
 // error codes. Shared by :shared (Android, iOS, web) and :server so both sides always agree.
 kotlin {
-    jvm()
+    jvm {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
+    }
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
@@ -16,8 +20,6 @@ kotlin {
     iosX64()
     iosArm64()
     iosSimulatorArm64()
-
-    jvmToolchain(17)
 
     sourceSets {
         commonMain.dependencies {

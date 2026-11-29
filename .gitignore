@@ -20,3 +20,8 @@ node_modules/
 
 # Local server settings (deploy/.env.example is the template)
 deploy/.env
+
+# Local Android release signing files and credentials
+*.jks
+*.keystore
+keystore.properties
