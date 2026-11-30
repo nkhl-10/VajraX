@@ -25,3 +25,8 @@ deploy/.env
 *.jks
 *.keystore
 keystore.properties
+
+# Firebase emulator logs (firebase/)
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
