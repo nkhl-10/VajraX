@@ -100,7 +100,7 @@ fun HabitEditorSheet(
                 }
             }
             Spacer(Modifier.height(VxSpace.md))
-            Row(horizontalArrangement = Arrangement.spacedBy(VxSpace.xs)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(VxSpace.xs), verticalArrangement = Arrangement.spacedBy(VxSpace.xs)) {
                 HabitIconResolver.colors.forEach { key ->
                     val c = habitAccent(key, colors.isDark)
                     val selected = draft.color == key

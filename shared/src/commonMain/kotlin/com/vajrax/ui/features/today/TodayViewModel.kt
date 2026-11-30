@@ -109,7 +109,7 @@ class TodayViewModel(
 
     init {
         viewModelScope.launch {
-            settings.observe(SettingsRepository.HOME_VIEW).collect { v -> updateState { copy(dialView = v != "LIST") } }
+            settings.observe(SettingsRepository.HOME_VIEW).collect { v -> updateState { copy(dialView = v == "DIAL") } }
         }
     }
 

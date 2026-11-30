@@ -34,6 +34,7 @@ import com.vajrax.ui.ads.AdBanner
 import com.vajrax.ui.ads.rememberAdsVisible
 import com.vajrax.ui.ads.rememberRewardedAdState
 import com.vajrax.ui.designsystem.*
+import com.vajrax.ui.features.templates.DashedAddBox
 import com.vajrax.ui.theme.LuminaTheme
 import com.vajrax.ui.theme.VxShape
 import com.vajrax.ui.theme.VxSpace
@@ -51,6 +52,7 @@ fun TodayScreen(
     onIntent: (TodayIntent) -> Unit,
     onOpenDiscover: () -> Unit,
     onOpenRoutine: () -> Unit,
+    onAddHabit: () -> Unit,
     onOpenHabit: (String) -> Unit,
     onOpenReport: () -> Unit,
     onWeeklyReview: () -> Unit,
@@ -182,21 +184,20 @@ fun TodayScreen(
                         onWeeklyReview = onWeeklyReview,
                         onOpenReport = onOpenReport,
                         onOpenDiscover = onOpenDiscover,
-                        onDismissCycle = { onIntent(TodayIntent.DismissCycleComplete) },
-                        rewardOffered = rewardOffered,
-                        onWatchRewarded = onWatchRewarded
+                        onDismissCycle = { onIntent(TodayIntent.DismissCycleComplete) }
                     )
                 }
             }
-            // One banner, pinned so it never scrolls into the list: at least 16 dp of clear space from
-            // the card above and from the habits below (whose own top padding scrolls away).
+            // One banner, pinned so it never scrolls into the list. Clear space keeps taps meant for the
+            // card above (at least 48 dp from its last button, the card's padding included) and for the
+            // habits below (at least 32 dp, the list's own top padding included) off the ad.
             if (adsVisible && !state.isLoading) {
                 AdBanner(
                     modifier = Modifier.padding(
                         start = VxSpace.gutter,
                         end = VxSpace.gutter,
-                        top = if (pinDashboard) VxSpace.xs else VxSpace.lg,
-                        bottom = VxSpace.lg
+                        top = VxSpace.lg,
+                        bottom = VxSpace.xxl
                     )
                 )
             }
@@ -206,110 +207,136 @@ fun TodayScreen(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     onToggleView = { onIntent(TodayIntent.SetDialView(false)) },
                     onOpenRoutine = onOpenRoutine,
+                    onAddHabit = onAddHabit,
                     onPrimary = primary,
                     onUndo = { item -> onIntent(TodayIntent.Reopen(item.id)) },
                     onSnooze = { item -> onIntent(TodayIntent.Snooze(item.id)) },
                     onSkip = { item -> onIntent(TodayIntent.Skip(item.id, null)) },
                     onOpen = { item -> sheetFor = item.id }
                 )
-            } else Box(
-                Modifier.weight(1f).fillMaxWidth().clipToBounds()
-                    .onSizeChanged { listHeightPx = it.height }
-            ) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = VxSpace.gutter,
-                        end = VxSpace.gutter,
-                        top = if (pinDashboard) VxSpace.sm else VxSpace.lg,
-                        bottom = bottomPad
-                    )
+            } else {
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().clipToBounds()
+                        .onSizeChanged { listHeightPx = it.height }
                 ) {
-                    if (state.isLoading) {
-                        item { LoadingSkeleton() }
-                        return@LazyColumn
-                    }
-                    if (!pinDashboard) {
-                        item(key = "dashboard") {
-                            DashboardCard(
-                                state = state,
-                                onWeeklyReview = onWeeklyReview,
-                                onOpenReport = onOpenReport,
-                                onOpenDiscover = onOpenDiscover,
-                                onDismissCycle = { onIntent(TodayIntent.DismissCycleComplete) },
-                                rewardOffered = rewardOffered,
-                                onWatchRewarded = onWatchRewarded
-                            )
-                            Spacer(Modifier.height(VxSpace.xl))
-                        }
-                    }
-                    if (!state.hasTracker) {
-                        item(key = "no_routine") {
-                            EmptyState(
-                                icon = VxIcons.Compass,
-                                title = stringResource(Res.string.today_no_routine_yet),
-                                message = stringResource(Res.string.today_pick_a_template_to_start),
-                                actionLabel = stringResource(Res.string.today_choose_a_template),
-                                onAction = onOpenDiscover
-                            )
-                        }
-                        return@LazyColumn
-                    }
-                    item(key = "header") {
-                        RoutineHeader(
-                            state,
-                            onToggleView = { onIntent(TodayIntent.SetDialView(!state.dialView)) },
-                            onOpenRoutine = onOpenRoutine,
-                            showViewToggle = pinDashboard && !largeText
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = VxSpace.gutter,
+                            end = VxSpace.gutter,
+                            top = if (pinDashboard) VxSpace.sm else VxSpace.lg,
+                            bottom = bottomPad
                         )
-                        Spacer(Modifier.height(VxSpace.md))
-                    }
-                    if (state.items.isEmpty() && state.startsLabel != null) {
-                        item(key = "starts_later") {
-                            EmptyState(
-                                icon = VxIcons.Sunrise,
-                                title = stringResource(Res.string.today_starts_fmt, state.startsLabel),
-                                message = state.firstUp?.let { "First up: $it" } ?: stringResource(Res.string.today_your_routine_is_ready),
-                                actionLabel = stringResource(Res.string.today_start_today),
-                                onAction = { onIntent(TodayIntent.StartToday) }
-                            )
+                    ) {
+                        if (state.isLoading) {
+                            item { LoadingSkeleton() }
+                            return@LazyColumn
                         }
-                    } else if (state.items.isEmpty()) {
-                        item(key = "rest_day") {
-                            EmptyState(
-                                icon = VxIcons.Moon,
-                                title = stringResource(Res.string.today_rest_day),
-                                message = stringResource(Res.string.today_nothing_scheduled_today),
-                                actionLabel = stringResource(Res.string.today_edit_routine),
-                                onAction = onOpenRoutine
-                            )
-                        }
-                    }
-                    items(state.items, key = { it.id }) { item ->
-                        Column(Modifier.animateItem()) {
-                            if (item.phase == TodayPhase.NOW) {
-                                NowCard(
-                                    item = item,
-                                    onDone = { primary(item) },
-                                    onNotes = { sheetFor = item.id },
-                                    onSnooze = { onIntent(TodayIntent.Snooze(item.id)) },
-                                    onSkip = { onIntent(TodayIntent.Skip(item.id, null)) },
-                                    onCheck = { complete(item) }
+                        if (!pinDashboard) {
+                            item(key = "dashboard") {
+                                DashboardCard(
+                                    state = state,
+                                    onWeeklyReview = onWeeklyReview,
+                                    onOpenReport = onOpenReport,
+                                    onOpenDiscover = onOpenDiscover,
+                                    onDismissCycle = { onIntent(TodayIntent.DismissCycleComplete) }
                                 )
-                            } else {
-                                HabitRow(item, onCheck = { complete(item) }, onOpen = { sheetFor = item.id })
+                                Spacer(Modifier.height(VxSpace.xl))
                             }
+                        }
+                        if (!state.hasTracker) {
+                            item(key = "no_routine") {
+                                EmptyState(
+                                    icon = VxIcons.Compass,
+                                    title = stringResource(Res.string.today_no_routine_yet),
+                                    message = stringResource(Res.string.today_pick_a_template_to_start),
+                                    actionLabel = stringResource(Res.string.today_choose_a_template),
+                                    onAction = onOpenDiscover
+                                )
+                            }
+                            return@LazyColumn
+                        }
+                        item(key = "header") {
+                            RoutineHeader(
+                                state,
+                                onToggleView = { onIntent(TodayIntent.SetDialView(!state.dialView)) },
+                                onOpenRoutine = onOpenRoutine,
+                                onAddHabit = onAddHabit,
+                                showViewToggle = pinDashboard && !largeText
+                            )
+                            Spacer(Modifier.height(VxSpace.md))
+                        }
+                        if (state.items.isEmpty() && state.startsLabel != null) {
+                            item(key = "starts_later") {
+                                EmptyState(
+                                    icon = VxIcons.Sunrise,
+                                    title = stringResource(Res.string.today_starts_fmt, state.startsLabel),
+                                    message = state.firstUp?.let { "First up: $it" }
+                                        ?: stringResource(Res.string.today_your_routine_is_ready),
+                                    actionLabel = stringResource(Res.string.today_start_today),
+                                    onAction = { onIntent(TodayIntent.StartToday) }
+                                )
+                            }
+                        } else if (state.items.isEmpty()) {
+                            item(key = "rest_day") {
+                                EmptyState(
+                                    icon = VxIcons.Moon,
+                                    title = stringResource(Res.string.today_rest_day),
+                                    message = stringResource(Res.string.today_nothing_scheduled_today),
+                                    actionLabel = stringResource(Res.string.today_edit_routine),
+                                    onAction = onOpenRoutine
+                                )
+                            }
+                        }
+                        items(state.items, key = { it.id }) { item ->
+                            Column(Modifier.animateItem()) {
+                                if (item.phase == TodayPhase.NOW) {
+                                    NowCard(
+                                        item = item,
+                                        onDone = { primary(item) },
+                                        onNotes = { sheetFor = item.id },
+                                        onSnooze = { onIntent(TodayIntent.Snooze(item.id)) },
+                                        onSkip = { onIntent(TodayIntent.Skip(item.id, null)) },
+                                        onCheck = { complete(item) }
+                                    )
+                                } else {
+                                    HabitRow(item, onCheck = { complete(item) }, onOpen = { sheetFor = item.id })
+                                }
+                                Spacer(Modifier.height(VxSpace.sm))
+                            }
+                        }
+                        // The plain way to add one habit, right where the habits are.
+                        item(key = "add_habit") {
                             Spacer(Modifier.height(VxSpace.sm))
+                            DashedAddBox(
+                                stringResource(Res.string.builder_add_a_habit),
+                                stringResource(Res.string.routine_starts_today),
+                                stringResource(Res.string.common_add_habit),
+                                onClick = onAddHabit
+                            )
+                        }
+                        // The "Ad-free day" offer sits at the end of the list: it appears only once an ad
+                        // has loaded, and down here its arrival moves nothing, least of all the banner.
+                        // It states the reward before the ad; watching is always the user's choice.
+                        if (rewardOffered) {
+                            item(key = "ad_free_day") {
+                                PromptStrip(
+                                    icon = VxIcons.Sparkles,
+                                    title = stringResource(Res.string.today_reward_title),
+                                    body = stringResource(Res.string.today_reward_body),
+                                    onClick = onWatchRewarded
+                                )
+                            }
                         }
                     }
-                }
-                // Soft edge under the pinned dashboard once the list is scrolled.
-                if (pinDashboard && listState.canScrollBackward) {
-                    Box(
-                        Modifier.fillMaxWidth().height(14.dp)
-                            .background(Brush.verticalGradient(listOf(colors.background, colors.background.copy(alpha = 0f))))
-                    )
+                    // Soft edge under the pinned dashboard once the list is scrolled.
+                    if (pinDashboard && listState.canScrollBackward) {
+                        Box(
+                            Modifier.fillMaxWidth().height(14.dp)
+                                .background(Brush.verticalGradient(listOf(colors.background, colors.background.copy(alpha = 0f))))
+                        )
+                    }
                 }
             }
         }
@@ -343,9 +370,15 @@ fun TodayScreen(
     }
 }
 
-/** Tracker name, what's left, and the dial/list switch. */
+/** Tracker name, what's left, add habit, the dial/list switch and edit routine. */
 @Composable
-private fun RoutineHeader(state: TodayUiState, onToggleView: () -> Unit, onOpenRoutine: () -> Unit, showViewToggle: Boolean = true) {
+private fun RoutineHeader(
+    state: TodayUiState,
+    onToggleView: () -> Unit,
+    onOpenRoutine: () -> Unit,
+    onAddHabit: () -> Unit,
+    showViewToggle: Boolean = true
+) {
     val colors = LuminaTheme.colors
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -362,6 +395,7 @@ private fun RoutineHeader(state: TodayUiState, onToggleView: () -> Unit, onOpenR
                 onClick = onToggleView
             )
         }
+        RoundIconButton(VxIcons.Plus, stringResource(Res.string.common_add_habit), onClick = onAddHabit)
         RoundIconButton(VxIcons.Pencil, stringResource(Res.string.today_edit_routine), onClick = onOpenRoutine)
     }
 }
@@ -373,6 +407,7 @@ private fun DialSection(
     modifier: Modifier,
     onToggleView: () -> Unit,
     onOpenRoutine: () -> Unit,
+    onAddHabit: () -> Unit,
     onPrimary: (TodayItem) -> Unit,
     onUndo: (TodayItem) -> Unit,
     onSnooze: (TodayItem) -> Unit,
@@ -395,7 +430,7 @@ private fun DialSection(
         if (maxHeight >= 380.dp) {
             Column(Modifier.fillMaxSize()) {
                 Spacer(Modifier.height(VxSpace.sm))
-                RoutineHeader(state, onToggleView, onOpenRoutine)
+                RoutineHeader(state, onToggleView, onOpenRoutine, onAddHabit)
                 Spacer(Modifier.weight(0.8f))
                 dial()
                 Spacer(Modifier.weight(1.2f))
@@ -403,7 +438,7 @@ private fun DialSection(
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Spacer(Modifier.height(VxSpace.sm))
-                RoutineHeader(state, onToggleView, onOpenRoutine)
+                RoutineHeader(state, onToggleView, onOpenRoutine, onAddHabit)
                 Spacer(Modifier.height(VxSpace.md))
                 dial()
             }
@@ -417,10 +452,7 @@ private fun DashboardCard(
     onWeeklyReview: () -> Unit,
     onOpenReport: () -> Unit,
     onOpenDiscover: () -> Unit,
-    onDismissCycle: () -> Unit,
-    /** A rewarded ad is loaded and ads are on: offer the "Ad-free day". */
-    rewardOffered: Boolean,
-    onWatchRewarded: () -> Unit
+    onDismissCycle: () -> Unit
 ) {
     val colors = LuminaTheme.colors
     VxCard(elevated = true, contentPadding = PaddingValues(VxSpace.xl)) {
@@ -477,15 +509,7 @@ private fun DashboardCard(
                 },
                 onClick = onOpenReport
             )
-            // States the reward before the ad; watching is always the user's choice.
-            else -> if (rewardOffered) {
-                PromptStrip(
-                    icon = VxIcons.Sparkles,
-                    title = stringResource(Res.string.today_reward_title),
-                    body = stringResource(Res.string.today_reward_body),
-                    onClick = onWatchRewarded
-                )
-            }
+            else -> Unit
         }
     }
 }

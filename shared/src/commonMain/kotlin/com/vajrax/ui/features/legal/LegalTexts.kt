@@ -217,33 +217,29 @@ object LegalTexts {
         LegalSection(
             "Your data",
             listOf(
-                "Your data belongs to you. Without an account it stays on your device, so we cannot restore it if it " +
-                    "is lost; use Export my data or your device backup to keep a copy. With an account, your data is also " +
-                    "backed up on our server until you delete it."
+                "Your data belongs to you. It stays on your device, so we cannot restore it if it is lost; use Export " +
+                    "my data or your device backup to keep a copy."
             )
         ),
         LegalSection(
-            "Your account",
+            "Accounts",
             listOf(
-                "An account is optional. Keep your password to yourself and use one you don't use elsewhere. You are " +
-                    "responsible for what happens in your account. You can delete it at any time in the app or on the " +
-                    "website."
+                "The Android app has no accounts and does not back up or sync your habits to our servers. If we add " +
+                    "optional backup and sync, we will update these terms before it is available."
             )
         ),
         LegalSection(
             "Fair use",
             listOf(
-                "Don't misuse the service: no attempts to break into accounts or the server, to overload it, or to " +
-                    "use it for anything unlawful. We may suspend accounts that do, and we may limit unusually heavy use " +
-                    "to keep the service working for everyone."
+                "Don't misuse VAJRAX or its feedback form: no attempts to break or overload it, to tamper with its " +
+                    "ads, or to use it for anything unlawful."
             )
         ),
         LegalSection(
-            "The service",
+            "Changes to the app",
             listOf(
-                "We work to keep backup and sync available, but we can't promise it will always be. We may change the " +
-                    "service. If we ever stop it, we will give notice in the app first, and the app keeps working on your " +
-                    "device."
+                "We may change VAJRAX or remove features. The app keeps working on your device without any server of " +
+                    "ours."
             )
         ),
         LegalSection(
@@ -275,7 +271,7 @@ object LegalTexts {
             "Liability",
             listOf(
                 "To the extent the law allows, we are not liable for indirect or consequential losses from using the " +
-                    "app or the service, including lost data."
+                    "app, including lost data."
             )
         ),
         LegalSection(

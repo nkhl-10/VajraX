@@ -63,8 +63,8 @@ data class TodayUiState(
     val firstUp: String? = null,
     /** Set once the routine's first cycle is over (e.g. 30 days), until the user dismisses it. */
     val cycleCompleteDays: Int? = null,
-    /** Home shows today's habits on the rotary dial (default) or as a list. */
-    val dialView: Boolean = true,
+    /** Home shows today's habits as a list (default) or on the rotary dial. */
+    val dialView: Boolean = false,
     val error: String? = null
 ) {
     val todayFraction: Float get() = if (totalCount > 0) doneCount.toFloat() / totalCount else 0f

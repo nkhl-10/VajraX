@@ -117,7 +117,9 @@ data class NavTabItem(val label: String, val type: NavTabType, val route: Any, v
 @Serializable data class TemplateRoute(val id: String, val fromOnboarding: Boolean = false)
 @Serializable data class CustomizeRoute(val id: String, val fromOnboarding: Boolean = false)
 @Serializable data class BuilderRoute(val id: String? = null)
-@Serializable object RoutineRoute
+
+/** My routine; [add] opens the new-habit sheet right away (Today's "Add habit"). */
+@Serializable data class RoutineRoute(val add: Boolean = false)
 @Serializable data class HabitRoute(val id: String)
 @Serializable data class LegalRoute(val doc: String)
 
@@ -353,7 +355,8 @@ fun MainNavigation(appViewModel: AppViewModel) {
                         effects = todayVm.effect,
                         onIntent = todayVm::sendIntent,
                         onOpenDiscover = { navController.switchTab(DiscoverRoute) },
-                        onOpenRoutine = { navController.navigate(RoutineRoute) },
+                        onOpenRoutine = { navController.navigate(RoutineRoute()) },
+                        onAddHabit = { navController.navigate(RoutineRoute(add = true)) },
                         onOpenHabit = { navController.navigate(HabitRoute(it)) },
                         onOpenReport = { navController.switchTab(ReportRoute) },
                         onWeeklyReview = {
@@ -392,7 +395,7 @@ fun MainNavigation(appViewModel: AppViewModel) {
                         state = state,
                         effects = profileVm.effect,
                         onIntent = profileVm::sendIntent,
-                        onViewRoutine = { navController.navigate(RoutineRoute) },
+                        onViewRoutine = { navController.navigate(RoutineRoute()) },
                         onChangeTemplate = { navController.switchTab(DiscoverRoute) },
                         onCreateTemplate = { navController.navigate(BuilderRoute()) },
                         onEditTemplate = { navController.navigate(BuilderRoute(it)) },
@@ -457,7 +460,8 @@ fun MainNavigation(appViewModel: AppViewModel) {
                         }
                     )
                 }
-                composable<RoutineRoute> {
+                composable<RoutineRoute> { backStack ->
+                    val route = backStack.toRoute<RoutineRoute>()
                     val vm = rememberScreenViewModel(Unit) { koin.get<RoutineViewModel>() }
                     val state by vm.uiState.collectAsStateWithLifecycle()
                     RoutineScreen(
@@ -466,7 +470,8 @@ fun MainNavigation(appViewModel: AppViewModel) {
                         onIntent = vm::sendIntent,
                         onBack = { navController.popBackStack() },
                         onOpenHabit = { navController.navigate(HabitRoute(it)) },
-                        onChangeTemplate = { navController.switchTab(DiscoverRoute) }
+                        onChangeTemplate = { navController.switchTab(DiscoverRoute) },
+                        startAdding = route.add
                     )
                 }
                 composable<AccountRoute> { backStack ->

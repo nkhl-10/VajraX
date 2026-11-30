@@ -2,7 +2,8 @@ package com.vajrax.ui.features.discover
 
 import com.vajrax.domain.template.DefaultTemplate
 
-enum class DiscoverTab(val label: String) { TEMPLATES("Templates"), ARC("Arc"), MINE("Mine") }
+/** ARC holds the themed "Arc" plans; users see them as "Themed plans". */
+enum class DiscoverTab(val label: String) { TEMPLATES("Templates"), ARC("Themed plans"), MINE("Mine") }
 
 @androidx.compose.runtime.Immutable
 data class DiscoverState(

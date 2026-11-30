@@ -349,8 +349,8 @@ fun ProfileScreen(
                 Spacer(Modifier.height(VxSpace.sm))
                 listOf(
                     com.vajrax.domain.habit.NotificationPrivacy.FULL.name to "Show habit names",
-                    com.vajrax.domain.habit.NotificationPrivacy.GENERIC.name to "Generic: “You have a habit due”",
-                    com.vajrax.domain.habit.NotificationPrivacy.HIDDEN.name to "No details"
+                    com.vajrax.domain.habit.NotificationPrivacy.GENERIC.name to "Hide habit names: “You have a habit due”",
+                    com.vajrax.domain.habit.NotificationPrivacy.HIDDEN.name to "No details: “Reminder”"
                 ).forEach { (key, label) ->
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp).hapticSelectable(state.privacy == key, role = Role.RadioButton) { onIntent(ProfileIntent.SetPrivacy(key)) },

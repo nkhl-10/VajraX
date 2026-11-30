@@ -3,6 +3,8 @@ package com.vajrax.ui.ads
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -53,6 +55,10 @@ actual fun rememberAdsVisible(): Boolean {
 @Composable
 actual fun AdBanner(adUnitId: String, modifier: Modifier) {
     if (!rememberAdsVisible()) return
+    // Offline (normal for this app): no slot at all, so no space is reserved and then dropped.
+    val context = LocalContext.current
+    val online = remember { context.hasInternet() }
+    if (!online) return
     // No fill or offline: drop the slot instead of leaving an empty gap. Retried next time the screen opens.
     var failed by remember { mutableStateOf(false) }
     if (failed) return
@@ -103,6 +109,12 @@ private fun AnchoredBanner(unitId: String, widthDp: Int, onFailed: () -> Unit) {
     key(adView) {
         AndroidView(factory = { adView }, modifier = Modifier.size(adSize.width.dp, adSize.height.dp))
     }
+}
+
+private fun Context.hasInternet(): Boolean {
+    val cm = getSystemService(ConnectivityManager::class.java) ?: return false
+    val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+    return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
 }
 
 internal tailrec fun Context.findActivity(): Activity? = when (this) {

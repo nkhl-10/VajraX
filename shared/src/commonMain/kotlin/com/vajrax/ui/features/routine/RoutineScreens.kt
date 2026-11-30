@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,12 +47,14 @@ fun RoutineScreen(
     onIntent: (RoutineIntent) -> Unit,
     onBack: () -> Unit,
     onOpenHabit: (String) -> Unit,
-    onChangeTemplate: () -> Unit
+    onChangeTemplate: () -> Unit,
+    /** Opened from Today's "Add habit": show the new-habit sheet at once. */
+    startAdding: Boolean = false
 ) {
     val colors = LuminaTheme.colors
     CollectMessages(effects)
     var editing by remember { mutableStateOf<Habit?>(null) }
-    var adding by remember { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(startAdding) }
     var renaming by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().background(colors.background)) {
@@ -131,7 +134,7 @@ fun RoutineScreen(
             }
         )
     }
-    if (adding) {
+    if (adding && state.tracker != null) {
         HabitEditorSheet(
             initial = RoutineManager.blankHabit(),
             isNew = true,

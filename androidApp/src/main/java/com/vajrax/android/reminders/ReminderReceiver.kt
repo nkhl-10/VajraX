@@ -64,7 +64,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 if (habit != null && !habit.isArchived && occ != null && occ.isOpen) {
                     val privacy = NotificationPrivacy.of(koin.get<SettingsRepository>().get(SettingsRepository.NOTIFICATION_PRIVACY))
                     val (title, text) = content(context, privacy, habit, occ)
-                    notify(context, habitId, occ, title, text)
+                    notify(context, habitId, occ, title, text, showDone = privacy == NotificationPrivacy.FULL)
                 }
                 scheduler.sync()
             }
@@ -86,7 +86,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 } else {
                     val (habit, occ) = pick
                     val (title, text) = content(context, privacy, habit, occ)
-                    notify(context, habit.id, occ, title, text)
+                    notify(context, habit.id, occ, title, text, showDone = privacy == NotificationPrivacy.FULL)
                 }
             }
             ACTION_DONE -> {
@@ -133,12 +133,19 @@ class ReminderReceiver : BroadcastReceiver() {
     private fun permitted(context: Context) = Build.VERSION.SDK_INT < 33 ||
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    private fun notify(context: Context, habitId: String, occ: Occurrence, title: String, text: String) {
+    /**
+     * [showDone] only when the notification names the habit: with hidden names a "Done" button would
+     * complete a habit the user can't see. Tapping always opens the app on that habit's check-in.
+     */
+    private fun notify(context: Context, habitId: String, occ: Occurrence, title: String, text: String, showDone: Boolean) {
         if (!permitted(context)) return
         ensureChannel(context)
         val open = PendingIntent.getActivity(
-            context, 0,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            context,
+            habitId.hashCode(),
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(MainActivity.EXTRA_OPEN_OCCURRENCE, occ.id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         fun action(actionName: String, code: Int): PendingIntent = PendingIntent.getBroadcast(
@@ -149,7 +156,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 .putExtra(EXTRA_OCCURRENCE_ID, occ.id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = Notification.Builder(context, CHANNEL_ID)
+        val builder = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_vajrax)
             .setContentTitle(title)
             .setContentText(text)
@@ -157,9 +164,14 @@ class ReminderReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .addAction(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_action_check), context.getString(R.string.notification_done), action(ACTION_DONE, 1)).build())
-            .addAction(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_action_snooze), context.getString(R.string.notification_snooze, com.vajrax.domain.BusinessRules.SNOOZE_MINUTES), action(ACTION_SNOOZE, 2)).build())
-            .build()
+        if (showDone) {
+            val done = Icon.createWithResource(context, R.drawable.ic_action_check)
+            val doneLabel = context.getString(R.string.notification_done)
+            builder.addAction(Notification.Action.Builder(done, doneLabel, action(ACTION_DONE, 1)).build())
+        }
+        val snooze = Icon.createWithResource(context, R.drawable.ic_action_snooze)
+        val snoozeLabel = context.getString(R.string.notification_snooze, com.vajrax.domain.BusinessRules.SNOOZE_MINUTES)
+        val notification = builder.addAction(Notification.Action.Builder(snooze, snoozeLabel, action(ACTION_SNOOZE, 2)).build()).build()
         context.getSystemService(NotificationManager::class.java)?.notify(habitId, NOTIFICATION_ID, notification)
     }
 

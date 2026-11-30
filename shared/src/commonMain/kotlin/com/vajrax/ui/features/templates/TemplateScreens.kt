@@ -79,15 +79,7 @@ fun TemplateDetailScreen(
                         }
                         if (template.category in HEALTH_CATEGORIES) {
                             Spacer(Modifier.height(VxSpace.md))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(VxIcons.Info, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(VxSpace.sm))
-                                Text(
-                                    stringResource(Res.string.templates_general_wellness_ideas_not_medical),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSurfaceVariant
-                                )
-                            }
+                            WellnessNote()
                         }
                         Spacer(Modifier.height(VxSpace.xl))
                         Row(horizontalArrangement = Arrangement.spacedBy(VxSpace.sm)) {
@@ -112,8 +104,23 @@ fun TemplateDetailScreen(
     }
 }
 
-/** Template categories whose habits touch exercise, diet, fasting or sleep. */
-private val HEALTH_CATEGORIES = setOf("Fitness", "Health", "Detox", "Challenge", "Mind", "Evening", "Morning")
+/** Template categories whose habits touch exercise, diet, fasting or sleep (every themed Arc plan has workouts and sleep). */
+private val HEALTH_CATEGORIES = setOf("Fitness", "Health", "Detox", "Challenge", "Mind", "Evening", "Morning", "Arc")
+
+/** Shown on Template details and on Customize, so it is seen on the usual "Use" path too. */
+@Composable
+private fun WellnessNote() {
+    val colors = LuminaTheme.colors
+    Row(verticalAlignment = Alignment.Top) {
+        Icon(VxIcons.Info, null, tint = colors.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp).size(16.dp))
+        Spacer(Modifier.width(VxSpace.sm))
+        Text(
+            stringResource(Res.string.templates_general_wellness_ideas_not_medical),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant
+        )
+    }
+}
 
 @Composable
 private fun TimelinePreviewRow(habit: Habit) {
@@ -238,6 +245,10 @@ fun CustomizeScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant
                 )
+                if (template.category in HEALTH_CATEGORIES) {
+                    Spacer(Modifier.height(VxSpace.md))
+                    WellnessNote()
+                }
                 Spacer(Modifier.height(VxSpace.xl))
                 VxTextField(
                     label = stringResource(Res.string.templates_tracker_name),

@@ -219,7 +219,10 @@
     <string name="onboarding_try_another_word">Try another word.</string>
     <string name="onboarding_all_templates">All templates</string>
     <string name="onboarding_recommended_for_you">Recommended for you</string>
-    <string name="onboarding_arc">Arc</string>
+    <string name="onboarding_arc">Themed plans</string>
+    <string name="themed_plans_explainer">Full-day plans built around one goal, like fitness, study, focus or money.</string>
+    <string name="discover_themed_plans">Themed plans</string>
+    <string name="discover_ready_made_routines">Ready-made routines</string>
     <string name="onboarding_templates">Templates</string>
     <string name="onboarding_morning_study_fitness">Morning, study, fitness…</string>
     <string name="onboarding_search">Search</string>
@@ -269,7 +272,7 @@
     <string name="templates_habit_timeline">Habit timeline</string>
     <string name="templates_cycle">Cycle</string>
     <string name="templates_per_day">Per day</string>
-    <string name="templates_general_wellness_ideas_not_medical">General wellness ideas, not medical advice.</string>
+    <string name="templates_general_wellness_ideas_not_medical">General wellness ideas, not medical advice. Check with a doctor before big changes to exercise, diet or sleep.</string>
     <string name="templates_try_another_template">Try another template.</string>
     <string name="templates_template_unavailable">Template unavailable</string>
     <string name="templates_template">Template</string>

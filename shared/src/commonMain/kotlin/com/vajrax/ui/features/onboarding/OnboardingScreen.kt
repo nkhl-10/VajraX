@@ -329,6 +329,14 @@ private fun TemplateStep(
                 onSelect = { onIntent(OnboardingIntent.ShowArc(it == 1)) },
                 modifier = Modifier.fillMaxWidth()
             )
+            if (state.arcTab) {
+                Spacer(Modifier.height(VxSpace.sm))
+                Text(
+                    stringResource(Res.string.themed_plans_explainer),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LuminaTheme.colors.onSurfaceVariant
+                )
+            }
             if (!state.arcTab) {
                 Spacer(Modifier.height(VxSpace.md))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(VxSpace.sm)) {
