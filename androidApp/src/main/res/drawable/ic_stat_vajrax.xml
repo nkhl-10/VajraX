@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Monochrome status-bar icon: V mark. -->
+<!-- Monochrome status-bar icon: VAJRAX V+bolt mark (white on transparent). -->
+<!-- Android system tints this white automatically; must be single-color paths only. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M5,6 L12,19 L19,6"
-        android:strokeWidth="2.6"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+    android:viewportWidth="500"
+    android:viewportHeight="500">
+    <!-- V stroke (left arm) -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M12,2.5 L13.6,4.1 L12,5.7 L10.4,4.1 Z" />
+        android:pathData="M107.57,87.25C103.91,77.45 111.16,67 121.62,67H134.63C141.09,67 146.83,71.14 148.87,77.27L256.41,400.81C257.44,403.91 257.42,407.26 256.34,410.35C251.78,423.42 233.36,423.63 228.51,410.66L107.57,87.25Z" />
+    <!-- Bolt (right arm) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M345.73,70.04C347.71,64.49 353.43,61.21 359.22,62.29L369.13,64.13C376.36,65.48 380.69,72.95 378.25,79.9L331.63,212.99C329.2,219.93 333.52,227.41 340.76,228.75L356.68,231.72C365.11,233.29 369.22,242.93 364.52,250.1L282.49,375.2C274.84,386.88 256.78,378.27 261.03,364.97L286.87,283.97C288.18,279.84 285.59,275.5 281.33,274.7C276.97,273.89 274.37,269.37 275.87,265.2L345.73,70.04Z" />
 </vector>

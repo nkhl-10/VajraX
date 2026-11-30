@@ -62,6 +62,7 @@ fun ProfileScreen(
     var editProfile by remember { mutableStateOf(false) }
     var appearance by remember { mutableStateOf(false) }
     var notifications by remember { mutableStateOf(false) }
+    var feedbackOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var templateMenu by remember { mutableStateOf<DefaultTemplate?>(null) }
     var confirmDeleteTemplate by remember { mutableStateOf<DefaultTemplate?>(null) }
@@ -240,6 +241,10 @@ fun ProfileScreen(
         SectionLabel(stringResource(Res.string.profile_about))
         Spacer(Modifier.height(VxSpace.sm))
         VxCard(contentPadding = PaddingValues(vertical = VxSpace.xs)) {
+            if (platform.supportsFeedback) {
+                ListRow(stringResource(Res.string.profile_send_feedback), onClick = { feedbackOpen = true }, icon = VxIcons.Pen)
+                RowDivider()
+            }
             ListRow(LegalDoc.PRIVACY.title, onClick = { onOpenLegal(LegalDoc.PRIVACY) }, icon = VxIcons.Shield)
             RowDivider()
             ListRow(LegalDoc.TERMS.title, onClick = { onOpenLegal(LegalDoc.TERMS) }, icon = VxIcons.Note)
@@ -262,6 +267,23 @@ fun ProfileScreen(
             if (accountSignedIn) onRenameAccount(n) else onIntent(ProfileIntent.SaveProfile(n, e))
             editProfile = false
         })
+    }
+
+    if (feedbackOpen) {
+        FeedbackSheet(
+            initialEmail = state.email,
+            cooldownRemainingMs = platform.feedbackCooldownRemainingMs(),
+            onSubmit = { email, description, onDone ->
+                platform.submitFeedback(email, description) { ok, err ->
+                    onDone(ok, err)
+                    if (ok) {
+                        feedbackOpen = false
+                        scope.launch { snackbar.showSnackbar(getString(Res.string.profile_feedback_sent)) }
+                    }
+                }
+            },
+            onDismiss = { feedbackOpen = false }
+        )
     }
 
     if (appearance) {
@@ -538,3 +560,103 @@ private fun <T> OptionDialog(title: String, options: List<Pair<T, String>>, sele
 
 /** Languages the UI is translated into (English only for now). */
 private const val AVAILABLE_LANGUAGES = 1
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FeedbackSheet(
+    initialEmail: String,
+    cooldownRemainingMs: Long,
+    onSubmit: (email: String, description: String, onDone: (Boolean, String?) -> Unit) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LuminaTheme.colors
+    var email by remember { mutableStateOf(initialEmail) }
+    var description by remember { mutableStateOf("") }
+    var submitting by remember { mutableStateOf(false) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    val errEmail = stringResource(Res.string.profile_feedback_err_email)
+    val errDescription = stringResource(Res.string.profile_feedback_err_description)
+    val isRestricted = cooldownRemainingMs > 0L
+    val cooldownLabel = remember(cooldownRemainingMs) { formatCooldown(cooldownRemainingMs) }
+
+    VxBottomSheet(onDismiss = onDismiss, hasUnsavedChanges = description.isNotBlank() && !submitting) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState())
+                .padding(horizontal = VxSpace.xxl)
+                .padding(bottom = VxSpace.xxxl)
+        ) {
+            Text(stringResource(Res.string.profile_feedback_title), style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+            Spacer(Modifier.height(VxSpace.xs))
+            Text(stringResource(Res.string.profile_feedback_subtitle), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Spacer(Modifier.height(VxSpace.lg))
+
+            if (isRestricted) {
+                Text(
+                    stringResource(Res.string.profile_feedback_cooldown_fmt, cooldownLabel),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.statusWarning
+                )
+                Spacer(Modifier.height(VxSpace.lg))
+            }
+
+            VxTextField(
+                label = stringResource(Res.string.profile_feedback_email),
+                value = email,
+                onValueChange = { if (!isRestricted && !submitting) { email = it; errorText = null } },
+                placeholder = stringResource(Res.string.profile_feedback_email_placeholder),
+                keyboardType = KeyboardType.Email,
+                maxChars = 120
+            )
+            Spacer(Modifier.height(VxSpace.md))
+            VxTextField(
+                label = stringResource(Res.string.profile_feedback_description),
+                value = description,
+                onValueChange = { if (!isRestricted && !submitting) { description = it; errorText = null } },
+                placeholder = stringResource(Res.string.profile_feedback_description_placeholder),
+                singleLine = false,
+                minLines = 3,
+                maxChars = 1000
+            )
+            if (errorText != null) {
+                Spacer(Modifier.height(VxSpace.sm))
+                Text(errorText.orEmpty(), style = MaterialTheme.typography.bodySmall, color = colors.statusError)
+            }
+            Spacer(Modifier.height(VxSpace.xl))
+            PrimaryButton(
+                text = if (submitting) stringResource(Res.string.profile_feedback_sending) else stringResource(Res.string.profile_feedback_submit),
+                onClick = {
+                    val cleanEmail = email.trim()
+                    val cleanDesc = description.trim()
+                    when {
+                        !EMAIL_REGEX.matches(cleanEmail) -> errorText = errEmail
+                        cleanDesc.length < 10 -> errorText = errDescription
+                        else -> {
+                            submitting = true
+                            errorText = null
+                            onSubmit(cleanEmail, cleanDesc) { ok, err ->
+                                submitting = false
+                                if (!ok) errorText = err
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !isRestricted && !submitting
+            )
+        }
+    }
+}
+
+private fun formatCooldown(ms: Long): String {
+    val totalMinutes = ((ms + 59_999L) / 60_000L).coerceAtLeast(1L)
+    val hours = totalMinutes / 60L
+    val minutes = totalMinutes % 60L
+    return when {
+        hours > 0 && minutes > 0 -> "${hours}h ${minutes}m"
+        hours > 0 -> "${hours}h"
+        else -> "${minutes}m"
+    }
+}
+
+private val EMAIL_REGEX = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")

@@ -21,11 +21,16 @@ micrometer = "1.17.1"
 bouncycastle = "1.86"
 angusMail = "2.0.5"
 cloudSqlConnector = "1.30.0"
+firebaseBom = "35.2.0"
+googleGmsGoogleServices = "4.6.0"
+googleFirebaseCrashlytics = "3.0.8"
 
 [libraries]
 # Compose
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version = "1.9.1" }
+androidx-fragment = { module = "androidx.fragment:fragment", version = "1.8.6" }
 glance-appwidget = { module = "androidx.glance:glance-appwidget", version = "1.2.0" }
+play-services-ads = { module = "com.google.android.gms:play-services-ads", version = "23.6.0" }
 work-runtime = { module = "androidx.work:work-runtime-ktx", version = "2.10.5" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }
@@ -97,6 +102,10 @@ angus-mail = { module = "org.eclipse.angus:angus-mail", version.ref = "angusMail
 
 # Static analysis (detekt + its ktlint wrapper)
 detekt-formatting = { module = "io.gitlab.arturbosch.detekt:detekt-formatting", version.ref = "detekt" }
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }
+firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics" }
+firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
@@ -109,3 +118,5 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 ktor = { id = "io.ktor.plugin", version.ref = "ktor" }
+google-gms-google-services = { id = "com.google.gms.google-services", version.ref = "googleGmsGoogleServices" }
+google-firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "googleFirebaseCrashlytics" }

@@ -24,6 +24,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.VajraX">
 
+        <!-- AdMob App ID (configured via local.properties `vajrax.admob.app_id`, defaults to Google test ID) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

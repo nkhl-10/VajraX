@@ -43,6 +43,17 @@ interface PlatformActions {
 
     /** Habit reminders can ring (not in the browser). */
     val supportsReminders: Boolean get() = true
+
+    /** In-app feedback backed by cloud storage (Android). */
+    val supportsFeedback: Boolean get() = false
+
+    /** Milliseconds remaining before the next feedback can be submitted (0 = allowed now). */
+    fun feedbackCooldownRemainingMs(): Long = 0L
+
+    /** Submits feedback and invokes [onResult] with (success, errorMessageOrNull). */
+    fun submitFeedback(email: String, description: String, onResult: (Boolean, String?) -> Unit) {
+        onResult(false, "Unavailable on this platform")
+    }
 }
 
 private val NoOpenRequest: StateFlow<String?> = MutableStateFlow(null)

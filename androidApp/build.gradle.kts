@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.google.gms.google.services)
+    alias(libs.plugins.google.firebase.crashlytics)
 }
 
 kotlin {
@@ -18,11 +20,17 @@ kotlin {
         androidMain.dependencies {
             implementation(project(":shared"))
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.fragment)
             implementation(libs.koin.core)
             implementation(libs.coroutines.core)
             implementation(libs.datetime)
             implementation(libs.glance.appwidget)
             implementation(libs.work.runtime)
+            implementation(libs.play.services.ads)
+            implementation(project.dependencies.platform(libs.firebase.bom))
+            implementation(libs.firebase.crashlytics)
+            implementation(libs.firebase.analytics)
+            implementation(libs.firebase.firestore)
         }
     }
 }
@@ -72,6 +80,7 @@ android {
         buildConfigField("String", "SUPABASE_KEY", "\"${localSetting("vajrax.supabase.key")}\"")
         // VAJRAX server for accounts and sync (local.properties `vajrax.api.url`); empty = offline-only.
         buildConfigField("String", "API_BASE_URL", "\"${localSetting("vajrax.api.url")}\"")
+        manifestPlaceholders["admobAppId"] = localSetting("vajrax.admob.app_id").ifEmpty { "ca-app-pub-3940256099942544~3347511713" }
     }
 
     signingConfigs {
@@ -97,11 +106,16 @@ android {
         debug {
             // Debug talks to the development server on the box unless local.properties says otherwise.
             buildConfigField("String", "API_BASE_URL", "\"${localSetting("vajrax.api.url").ifEmpty { "http://192.168.203.180:8080" }}\"")
+            // Always use Google test ad unit IDs in debug builds to stay policy-safe.
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
+            buildConfigField("String", "ADMOB_REWARDED_ID", "\"ca-app-pub-3940256099942544/5224354917\"")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"${localSetting("vajrax.admob.banner_id")}\"")
+            buildConfigField("String", "ADMOB_REWARDED_ID", "\"${localSetting("vajrax.admob.rewarded_id")}\"")
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }

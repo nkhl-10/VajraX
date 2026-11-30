@@ -112,6 +112,46 @@ class MainActivity : ComponentActivity() {
 
         override val appVersion: String
             get() = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "1.0"
+
+        override val supportsFeedback: Boolean = true
+
+        override fun feedbackCooldownRemainingMs(): Long {
+            val prefs = getSharedPreferences(FEEDBACK_PREFS, MODE_PRIVATE)
+            val lastAt = prefs.getLong(KEY_LAST_FEEDBACK_AT, 0L)
+            if (lastAt <= 0L) return 0L
+            return (FEEDBACK_COOLDOWN_MS - (System.currentTimeMillis() - lastAt)).coerceAtLeast(0L)
+        }
+
+        override fun submitFeedback(email: String, description: String, onResult: (Boolean, String?) -> Unit) {
+            if (feedbackCooldownRemainingMs() > 0L) {
+                onResult(false, "You can submit your next feedback after 24 hours.")
+                return
+            }
+            val payload = hashMapOf(
+                "email" to email.trim(),
+                "description" to description.trim(),
+                "appVersion" to appVersion,
+                "platform" to "android",
+                "deviceModel" to "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}",
+                "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+            )
+            com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                .collection("feedback")
+                .add(payload)
+                .addOnSuccessListener {
+                    getSharedPreferences(FEEDBACK_PREFS, MODE_PRIVATE)
+                        .edit()
+                        .putLong(KEY_LAST_FEEDBACK_AT, System.currentTimeMillis())
+                        .apply()
+                    com.google.firebase.analytics.FirebaseAnalytics.getInstance(this@MainActivity)
+                        .logEvent("feedback_submitted", null)
+                    onResult(true, null)
+                }
+                .addOnFailureListener { error ->
+                    com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(error)
+                    onResult(false, error.localizedMessage ?: "Failed to send feedback")
+                }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -161,6 +201,9 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val FEEDBACK_PREFS = "vajrax_feedback_prefs"
+        private const val KEY_LAST_FEEDBACK_AT = "last_submitted_at_ms"
+        private const val FEEDBACK_COOLDOWN_MS = 24L * 60L * 60L * 1000L
         const val ACTION_ADD_WIDGET_TODAY = "com.vajrax.android.action.ADD_WIDGET_TODAY"
         const val ACTION_ADD_WIDGET_NOW = "com.vajrax.android.action.ADD_WIDGET_NOW"
         /** Widget "Start" / "Log": open Home on this occurrence (timer or value entry). */

@@ -68,6 +68,8 @@ kotlin {
             implementation(libs.ktor.client.cio)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.fragment)
+            implementation(libs.play.services.ads)
         }
 
         wasmJsMain.dependencies {

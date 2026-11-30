@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "410131695606",
+    "project_id": "vajrax-31ec3",
+    "storage_bucket": "vajrax-31ec3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:410131695606:android:bf0a0e777add0a8818a9d7",
+        "android_client_info": {
+          "package_name": "com.vajrax.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC10zo0dQxjjqDHl0K2o2-n6vRhwHbVcW0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

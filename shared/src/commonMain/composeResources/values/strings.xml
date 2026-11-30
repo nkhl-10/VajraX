@@ -461,4 +461,22 @@
     <string name="profile_delete_all_signed_in_body">Removes your habits, history and settings from this phone and signs you out. Your account keeps its backup — delete the account to remove that too.</string>
     <string name="account_profile_updated">Profile updated</string>
     <string name="account_signing_in">Signing you in…</string>
+    <string name="today_reward_title">Support VAJRAX</string>
+    <string name="today_reward_body">Watch a short rewarded ad to unlock today\'s focus boost</string>
+    <string name="today_reward_ready_body">Tap to watch a short ad and claim today\'s focus boost</string>
+    <string name="today_reward_earned">Focus boost unlocked — keep building momentum.</string>
+    <string name="today_reward_loading">Loading rewarded ad, try again in a moment.</string>
+    <string name="profile_send_feedback">Send feedback</string>
+    <string name="profile_feedback_title">Send feedback</string>
+    <string name="profile_feedback_subtitle">Share a bug report or suggestion. Stored securely with our team.</string>
+    <string name="profile_feedback_email">Your email</string>
+    <string name="profile_feedback_email_placeholder">you@example.com</string>
+    <string name="profile_feedback_description">Description</string>
+    <string name="profile_feedback_description_placeholder">Tell us what happened or what you'd like to see…</string>
+    <string name="profile_feedback_submit">Submit feedback</string>
+    <string name="profile_feedback_sending">Sending…</string>
+    <string name="profile_feedback_sent">Thank you — your feedback was sent.</string>
+    <string name="profile_feedback_err_email">Enter a valid email address.</string>
+    <string name="profile_feedback_err_description">Please write at least 10 characters.</string>
+    <string name="profile_feedback_cooldown_fmt">Feedback can be sent once every 24 hours. Next submission available in %1$s.</string>
 </resources>

@@ -40,9 +40,18 @@ class VajraApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Debug builds log handled failures to logcat; release builds stay silent.
-        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-            com.vajrax.core.log.VxLog.sink = { tag, message, error -> android.util.Log.w("VajraX/$tag", message, error) }
+        val crashlytics = com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
+        crashlytics.isCrashlyticsCollectionEnabled = true
+        com.google.firebase.analytics.FirebaseAnalytics.getInstance(this)
+        com.vajrax.ui.ads.AdMobConfig.bannerUnitId = BuildConfig.ADMOB_BANNER_ID
+        com.vajrax.ui.ads.AdMobConfig.rewardedUnitId = BuildConfig.ADMOB_REWARDED_ID
+        com.google.android.gms.ads.MobileAds.initialize(this) {}
+        val isDebug = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        // Debug logs to logcat + Crashlytics; release logs non-fatal issues to Crashlytics only.
+        com.vajrax.core.log.VxLog.sink = { tag, message, error ->
+            if (isDebug) android.util.Log.w("VajraX/$tag", message, error)
+            crashlytics.log("$tag: $message")
+            if (error != null) crashlytics.recordException(error)
         }
         if (GlobalContext.getOrNull() == null) {
             initKoin {

@@ -30,6 +30,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vajrax.domain.habit.CheckInAction
 import com.vajrax.resources.*
+import com.vajrax.ui.ads.AdBanner
+import com.vajrax.ui.ads.isAdsSupported
+import com.vajrax.ui.ads.rememberRewardedAdState
 import com.vajrax.ui.designsystem.*
 import com.vajrax.ui.theme.LuminaTheme
 import com.vajrax.ui.theme.VxShape
@@ -59,6 +62,26 @@ fun TodayScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var sheetFor by remember { mutableStateOf<String?>(null) }
+    val rewardedAd = rememberRewardedAdState()
+    val rewardedEarnedMsg = stringResource(Res.string.today_reward_earned)
+    val rewardedLoadingMsg = stringResource(Res.string.today_reward_loading)
+    val onWatchRewarded: () -> Unit = {
+        if (rewardedAd.isReady) {
+            rewardedAd.show(
+                onReward = {
+                    scope.launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        snackbar.showSnackbar(rewardedEarnedMsg, duration = SnackbarDuration.Short)
+                    }
+                }
+            )
+        } else {
+            scope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                snackbar.showSnackbar(rewardedLoadingMsg, duration = SnackbarDuration.Short)
+            }
+        }
+    }
 
     LaunchedEffect(effects) {
         effects.collect { effect ->
@@ -151,7 +174,18 @@ fun TodayScreen(
             Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(colors.background))
             if (pinDashboard && !state.isLoading) {
                 Box(Modifier.padding(start = VxSpace.gutter, end = VxSpace.gutter, top = VxSpace.lg, bottom = VxSpace.md)) {
-                    DashboardCard(state, onWeeklyReview, onOpenReport, onOpenDiscover, onDismissCycle = { onIntent(TodayIntent.DismissCycleComplete) })
+                    DashboardCard(
+                        state = state,
+                        onWeeklyReview = onWeeklyReview,
+                        onOpenReport = onOpenReport,
+                        onOpenDiscover = onOpenDiscover,
+                        onDismissCycle = { onIntent(TodayIntent.DismissCycleComplete) },
+                        rewardedReady = rewardedAd.isReady,
+                        onWatchRewarded = onWatchRewarded
+                    )
+                }
+                if (isAdsSupported) {
+                    AdBanner(modifier = Modifier.padding(horizontal = VxSpace.gutter, vertical = VxSpace.xs))
                 }
             }
             if (dialActive && !state.isLoading) {
@@ -186,7 +220,19 @@ fun TodayScreen(
                     }
                     if (!pinDashboard) {
                         item(key = "dashboard") {
-                            DashboardCard(state, onWeeklyReview, onOpenReport, onOpenDiscover, onDismissCycle = { onIntent(TodayIntent.DismissCycleComplete) })
+                            DashboardCard(
+                                state = state,
+                                onWeeklyReview = onWeeklyReview,
+                                onOpenReport = onOpenReport,
+                                onOpenDiscover = onOpenDiscover,
+                                onDismissCycle = { onIntent(TodayIntent.DismissCycleComplete) },
+                                rewardedReady = rewardedAd.isReady,
+                                onWatchRewarded = onWatchRewarded
+                            )
+                            if (isAdsSupported) {
+                                Spacer(Modifier.height(VxSpace.md))
+                                AdBanner()
+                            }
                             Spacer(Modifier.height(VxSpace.xl))
                         }
                     }
@@ -363,7 +409,9 @@ private fun DashboardCard(
     onWeeklyReview: () -> Unit,
     onOpenReport: () -> Unit,
     onOpenDiscover: () -> Unit,
-    onDismissCycle: () -> Unit
+    onDismissCycle: () -> Unit,
+    rewardedReady: Boolean,
+    onWatchRewarded: () -> Unit
 ) {
     val colors = LuminaTheme.colors
     VxCard(elevated = true, contentPadding = PaddingValues(VxSpace.xl)) {
@@ -420,6 +468,14 @@ private fun DashboardCard(
                 },
                 onClick = onOpenReport
             )
+            else -> if (isAdsSupported) {
+                PromptStrip(
+                    icon = VxIcons.Sparkles,
+                    title = stringResource(Res.string.today_reward_title),
+                    body = stringResource(if (rewardedReady) Res.string.today_reward_ready_body else Res.string.today_reward_body),
+                    onClick = onWatchRewarded
+                )
+            }
         }
     }
 }
