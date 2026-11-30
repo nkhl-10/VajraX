@@ -147,7 +147,9 @@ val releaseAdIds = mapOf(
 )
 val verifyReleaseConfig by tasks.registering {
     group = "verification"
-    description = "Fails the release build on missing or test AdMob IDs, or a missing upload key."
+    description = "Fails the release build on missing or test AdMob IDs, a missing upload key, or failing tests."
+    // The shared tests include ReleaseUpgradeTest: a 1.0 user's database must migrate and stay readable.
+    dependsOn(":shared:testDebugUnitTest")
     // Plain values only: the configuration cache can't keep references to the build script.
     val adIds = releaseAdIds.toMap()
     val signed = hasReleaseSigning
