@@ -67,7 +67,7 @@ You agree **not** to:
 
 ## 7. Third-Party Services & Advertisements
 
-The Application displays advertisements via **Google AdMob** and uses **Google Firebase** services for analytics, crash reporting, and feedback storage. Your use of those services is also subject to Google's applicable terms and policies.
+The Application displays advertisements via **Google AdMob** and uses **Google Firebase** services for crash reporting and feedback storage. Your use of those services is also subject to Google's applicable terms and policies.
 
 ---
 

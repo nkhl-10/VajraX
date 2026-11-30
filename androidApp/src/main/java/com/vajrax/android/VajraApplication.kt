@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.os.Build
 import com.vajrax.android.account.KeystoreTokenStore
 import com.vajrax.android.account.SyncWork
+import com.vajrax.android.privacy.CrashReporting
 import com.vajrax.android.reminders.HabitReminderScheduler
 import com.vajrax.android.reminders.ReminderReceiver
 import com.vajrax.android.widget.GlanceWidgetController
@@ -40,14 +41,15 @@ class VajraApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Crash reports only after the Welcome notice and while Profile › Crash reports is on.
+        CrashReporting.apply(this)
         val crashlytics = com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
-        crashlytics.isCrashlyticsCollectionEnabled = true
-        com.google.firebase.analytics.FirebaseAnalytics.getInstance(this)
+        // Ad unit IDs only. Ads start in MainActivity after the consent check (AdsGate), never here,
+        // so boot, widget and reminder wake-ups never touch the ads SDK.
         com.vajrax.ui.ads.AdMobConfig.bannerUnitId = BuildConfig.ADMOB_BANNER_ID
         com.vajrax.ui.ads.AdMobConfig.rewardedUnitId = BuildConfig.ADMOB_REWARDED_ID
-        com.google.android.gms.ads.MobileAds.initialize(this) {}
         val isDebug = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
-        // Debug logs to logcat + Crashlytics; release logs non-fatal issues to Crashlytics only.
+        // Debug logs to logcat; Crashlytics keeps the lines with a crash report only while reporting is on.
         com.vajrax.core.log.VxLog.sink = { tag, message, error ->
             if (isDebug) android.util.Log.w("VajraX/$tag", message, error)
             crashlytics.log("$tag: $message")

@@ -16,12 +16,14 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import com.vajrax.android.privacy.CrashReporting
 import com.vajrax.android.reminders.ReminderReceiver
 import com.vajrax.android.widget.NowWidgetReceiver
 import com.vajrax.android.widget.TodayWidgetReceiver
 import com.vajrax.app.VajraApp
 import com.vajrax.core.time.TimeFormat
 import com.vajrax.platform.PlatformActions
+import com.vajrax.ui.ads.AdsGate
 
 class MainActivity : ComponentActivity() {
 
@@ -143,8 +145,6 @@ class MainActivity : ComponentActivity() {
                         .edit()
                         .putLong(KEY_LAST_FEEDBACK_AT, System.currentTimeMillis())
                         .apply()
-                    com.google.firebase.analytics.FirebaseAnalytics.getInstance(this@MainActivity)
-                        .logEvent("feedback_submitted", null)
                     onResult(true, null)
                 }
                 .addOnFailureListener { error ->
@@ -152,11 +152,25 @@ class MainActivity : ComponentActivity() {
                     onResult(false, error.localizedMessage ?: "Failed to send feedback")
                 }
         }
+
+        override fun acceptPrivacyNotice() = CrashReporting.acceptNotice(this@MainActivity)
+
+        override val supportsCrashReports: Boolean = true
+
+        override fun crashReportsEnabled(): Boolean = CrashReporting.userEnabled(this@MainActivity)
+
+        override fun setCrashReportsEnabled(enabled: Boolean) = CrashReporting.setUserEnabled(this@MainActivity, enabled)
+
+        override val adPrivacyOptionsRequired: Boolean get() = AdsGate.privacyOptionsRequired
+
+        override fun showAdPrivacyOptions() = AdsGate.showPrivacyOptions(this@MainActivity)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Google UMP consent check on every launch; ads start only once it allows them.
+        AdsGate.gatherConsent(this)
         setContent { VajraApp(platform) }
         if (savedInstanceState == null) handleShortcut(intent)
     }

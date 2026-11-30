@@ -6,8 +6,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- Optional account: backup and sync with the VAJRAX server (signed-in users only; the app
-         works fully offline without it). Keep doc/release/global-release.md (Data safety) in step.
+    <!-- Network: AdMob ads (after consent), Crashlytics crash reports (after the Welcome notice, can be
+         turned off in Profile) and feedback the user sends. Habit data never leaves the device in 1.0.
+         Keep doc/legal/privacy-policy.md and doc/release/play-store-listing.md § 9 (Data safety) in step.
          Nothing here runs a foreground service. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -24,10 +25,20 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.VajraX">
 
-        <!-- AdMob App ID (configured via local.properties `vajrax.admob.app_id`, defaults to Google test ID) -->
+        <!-- AdMob App ID: local.properties `vajrax.admob.app_id` (debug falls back to Google's test ID;
+             release refuses to build without a real one). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="${admobAppId}" />
+        <!-- No ad measurement until MobileAds.initialize, which runs only after the UMP consent check (AdsGate). -->
+        <meta-data
+            android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT"
+            android:value="true" />
+        <!-- Crash reports start only after the Welcome notice and stay off if the user turns them off
+             (CrashReporting.apply sets the runtime switch). -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
 
         <activity
             android:name=".MainActivity"

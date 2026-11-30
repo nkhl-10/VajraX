@@ -2,11 +2,15 @@
 
 # VAJRAX Terms of Use
 
-Effective 5 October 2026
+Effective 30 November 2026
 
 ## Using VAJRAX
 
 You may use VAJRAX for your own personal habit tracking. You must be at least 13 years old, or the minimum age required where you live, to use it.
+
+## Ads
+
+VAJRAX is free and shows ads served by Google AdMob. Watching a rewarded ad is always your choice; its reward (24 hours without banner ads) has no cash value and cannot be transferred.
 
 ## Your data
 

@@ -54,6 +54,26 @@ interface PlatformActions {
     fun submitFeedback(email: String, description: String, onResult: (Boolean, String?) -> Unit) {
         onResult(false, "Unavailable on this platform")
     }
+
+    /**
+     * The user tapped Get started (or sign in) under the Welcome notice that names ads and crash
+     * reports. Android starts crash reporting from here on (unless turned off in Profile).
+     */
+    fun acceptPrivacyNotice() {}
+
+    /** Crash reports can be sent (Android: Firebase Crashlytics), so Profile shows their switch. */
+    val supportsCrashReports: Boolean get() = false
+
+    /** The user's Profile › Crash reports switch. */
+    fun crashReportsEnabled(): Boolean = false
+    fun setCrashReportsEnabled(enabled: Boolean) {}
+
+    /**
+     * Where the law requires it (EEA, UK, Switzerland, some US states) the user must be able to
+     * reopen the ad consent form; Profile then shows "Ad privacy options". Read in composition.
+     */
+    val adPrivacyOptionsRequired: Boolean get() = false
+    fun showAdPrivacyOptions() {}
 }
 
 private val NoOpenRequest: StateFlow<String?> = MutableStateFlow(null)

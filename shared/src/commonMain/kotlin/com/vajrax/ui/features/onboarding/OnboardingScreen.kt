@@ -29,10 +29,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vajrax.domain.template.TemplateCatalog
 import com.vajrax.platform.LocalPlatformActions
 import com.vajrax.resources.*
+import com.vajrax.ui.ads.isAdsSupported
 import com.vajrax.ui.designsystem.*
 import com.vajrax.ui.features.legal.LegalDoc
 import com.vajrax.ui.features.templates.BottomBar
@@ -135,6 +137,7 @@ private fun StepDots(current: Int, total: Int) {
 @Composable
 private fun WelcomeStep(onStart: () -> Unit, onOpenLegal: (LegalDoc) -> Unit, onSignIn: (() -> Unit)?) {
     val colors = LuminaTheme.colors
+    val platform = LocalPlatformActions.current
     Column(Modifier.fillMaxSize()) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = VxSpace.xxl),
@@ -156,16 +159,31 @@ private fun WelcomeStep(onStart: () -> Unit, onOpenLegal: (LegalDoc) -> Unit, on
             ValueRow(VxIcons.Chart, stringResource(Res.string.onboarding_real_progress), "")
         }
         BottomBar {
-            PrimaryButton(stringResource(Res.string.onboarding_get_started), onStart, Modifier.fillMaxWidth())
+            // Moving on from here means the notice below was shown: crash reports may start.
+            PrimaryButton(
+                stringResource(Res.string.onboarding_get_started),
+                { platform.acceptPrivacyNotice(); onStart() },
+                Modifier.fillMaxWidth()
+            )
             if (onSignIn != null) {
-                TextButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                TextButton(
+                    onClick = { platform.acceptPrivacyNotice(); onSignIn() },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
                     Text(stringResource(Res.string.account_have_account), style = MaterialTheme.typography.labelLarge)
                 }
             }
-            Spacer(Modifier.height(VxSpace.xs))
-            // Stated up front: nothing leaves the phone. Links open the full documents.
+            Spacer(Modifier.height(VxSpace.md))
+            // Stated up front, before Get started: ads, what leaves the phone and what doesn't.
+            // The links open the full documents.
+            Text(
+                stringResource(if (isAdsSupported) Res.string.onboarding_ads_notice else Res.string.onboarding_stays_on_this_device_2),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(Res.string.onboarding_stays_on_this_device_2), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 TextButton(onClick = { onOpenLegal(LegalDoc.PRIVACY) }) { Text(stringResource(Res.string.onboarding_privacy), style = MaterialTheme.typography.labelMedium) }
                 TextButton(onClick = { onOpenLegal(LegalDoc.TERMS) }) { Text(stringResource(Res.string.onboarding_terms), style = MaterialTheme.typography.labelMedium) }
             }

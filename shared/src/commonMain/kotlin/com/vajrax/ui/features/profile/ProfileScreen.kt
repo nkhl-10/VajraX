@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -232,6 +233,29 @@ fun ProfileScreen(
         SectionLabel(stringResource(Res.string.profile_data_privacy))
         Spacer(Modifier.height(VxSpace.sm))
         VxCard(contentPadding = PaddingValues(vertical = VxSpace.xs)) {
+            if (platform.supportsCrashReports) {
+                var crashReports by remember { mutableStateOf(platform.crashReportsEnabled()) }
+                SwitchListRow(
+                    icon = VxIcons.AlertCircle,
+                    title = stringResource(Res.string.profile_crash_reports),
+                    subtitle = stringResource(Res.string.profile_crash_reports_subtitle),
+                    checked = crashReports,
+                    onChange = { on ->
+                        platform.setCrashReportsEnabled(on)
+                        crashReports = on
+                    }
+                )
+                RowDivider()
+            }
+            // Required in the EEA, UK and some US states: change the ad consent given at first launch.
+            if (platform.adPrivacyOptionsRequired) {
+                ListRow(
+                    stringResource(Res.string.profile_ad_privacy_options),
+                    onClick = platform::showAdPrivacyOptions,
+                    icon = VxIcons.Lock
+                )
+                RowDivider()
+            }
             ListRow(stringResource(Res.string.profile_export_my_data), onClick = { onIntent(ProfileIntent.Export) }, icon = VxIcons.Download, value = if (state.isExporting) stringResource(Res.string.profile_preparing) else stringResource(Res.string.profile_json))
             RowDivider()
             ListRow(stringResource(Res.string.profile_delete_all_data_2), onClick = { confirmDelete = true }, icon = VxIcons.Trash, titleColor = colors.statusError, showChevron = false)
@@ -586,9 +610,17 @@ private fun FeedbackSheet(
                 .padding(horizontal = VxSpace.xxl)
                 .padding(bottom = VxSpace.xxxl)
         ) {
-            Text(stringResource(Res.string.profile_feedback_title), style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+            Text(
+                stringResource(Res.string.profile_feedback_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.onSurface
+            )
             Spacer(Modifier.height(VxSpace.xs))
-            Text(stringResource(Res.string.profile_feedback_subtitle), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(
+                stringResource(Res.string.profile_feedback_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant
+            )
             Spacer(Modifier.height(VxSpace.lg))
 
             if (isRestricted) {
@@ -624,7 +656,7 @@ private fun FeedbackSheet(
             }
             Spacer(Modifier.height(VxSpace.xl))
             PrimaryButton(
-                text = if (submitting) stringResource(Res.string.profile_feedback_sending) else stringResource(Res.string.profile_feedback_submit),
+                text = stringResource(if (submitting) Res.string.profile_feedback_sending else Res.string.profile_feedback_submit),
                 onClick = {
                     val cleanEmail = email.trim()
                     val cleanDesc = description.trim()
@@ -648,10 +680,14 @@ private fun FeedbackSheet(
     }
 }
 
+private const val MS_PER_MINUTE = 60_000L
+private const val MINUTES_PER_HOUR = 60L
+
 private fun formatCooldown(ms: Long): String {
-    val totalMinutes = ((ms + 59_999L) / 60_000L).coerceAtLeast(1L)
-    val hours = totalMinutes / 60L
-    val minutes = totalMinutes % 60L
+    // Round up to whole minutes so "0m" is never shown while a wait remains.
+    val totalMinutes = ((ms + MS_PER_MINUTE - 1) / MS_PER_MINUTE).coerceAtLeast(1L)
+    val hours = totalMinutes / MINUTES_PER_HOUR
+    val minutes = totalMinutes % MINUTES_PER_HOUR
     return when {
         hours > 0 && minutes > 0 -> "${hours}h ${minutes}m"
         hours > 0 -> "${hours}h"
@@ -660,3 +696,38 @@ private fun formatCooldown(ms: Long): String {
 }
 
 private val EMAIL_REGEX = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+
+/** A Profile row with a switch, laid out like [ListRow] (icon, 56 dp minimum) and announced as on/off. */
+@Composable
+private fun SwitchListRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit
+) {
+    val colors = LuminaTheme.colors
+    val haptics = rememberHaptics()
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .toggleable(value = checked, role = Role.Switch) { on ->
+                haptics(if (on) VxHaptic.ToggleOn else VxHaptic.ToggleOff)
+                onChange(on)
+            }
+            .padding(horizontal = VxSpace.xl, vertical = VxSpace.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(VxSpace.md))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = colors.onSurface)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(VxSpace.md))
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(checkedTrackColor = colors.primary, checkedThumbColor = colors.onPrimary)
+        )
+    }
+}

@@ -6,6 +6,9 @@ import androidx.compose.ui.Modifier
 
 actual val isAdsSupported: Boolean = false
 
+@Composable
+actual fun rememberAdsVisible(): Boolean = false
+
 /** iOS stub — AdMob iOS SDK is not wired in this KMP project yet. */
 @Composable
 actual fun AdBanner(adUnitId: String, modifier: Modifier) {

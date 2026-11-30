@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.vajrax.domain.habit.CheckInAction
 import com.vajrax.resources.*
 import com.vajrax.ui.ads.AdBanner
-import com.vajrax.ui.ads.isAdsSupported
+import com.vajrax.ui.ads.rememberAdsVisible
 import com.vajrax.ui.ads.rememberRewardedAdState
 import com.vajrax.ui.designsystem.*
 import com.vajrax.ui.theme.LuminaTheme
@@ -63,6 +63,9 @@ fun TodayScreen(
     val scope = rememberCoroutineScope()
     var sheetFor by remember { mutableStateOf<String?>(null) }
     val rewardedAd = rememberRewardedAdState()
+    // Consent given and no "Ad-free day" running. The offer appears only once an ad is loaded.
+    val adsVisible = rememberAdsVisible()
+    val rewardOffered = adsVisible && rewardedAd.isReady
     val rewardedEarnedMsg = stringResource(Res.string.today_reward_earned)
     val rewardedLoadingMsg = stringResource(Res.string.today_reward_loading)
     val onWatchRewarded: () -> Unit = {
@@ -180,13 +183,22 @@ fun TodayScreen(
                         onOpenReport = onOpenReport,
                         onOpenDiscover = onOpenDiscover,
                         onDismissCycle = { onIntent(TodayIntent.DismissCycleComplete) },
-                        rewardedReady = rewardedAd.isReady,
+                        rewardOffered = rewardOffered,
                         onWatchRewarded = onWatchRewarded
                     )
                 }
-                if (isAdsSupported) {
-                    AdBanner(modifier = Modifier.padding(horizontal = VxSpace.gutter, vertical = VxSpace.xs))
-                }
+            }
+            // One banner, pinned so it never scrolls into the list: at least 16 dp of clear space from
+            // the card above and from the habits below (whose own top padding scrolls away).
+            if (adsVisible && !state.isLoading) {
+                AdBanner(
+                    modifier = Modifier.padding(
+                        start = VxSpace.gutter,
+                        end = VxSpace.gutter,
+                        top = if (pinDashboard) VxSpace.xs else VxSpace.lg,
+                        bottom = VxSpace.lg
+                    )
+                )
             }
             if (dialActive && !state.isLoading) {
                 DialSection(
@@ -226,13 +238,9 @@ fun TodayScreen(
                                 onOpenReport = onOpenReport,
                                 onOpenDiscover = onOpenDiscover,
                                 onDismissCycle = { onIntent(TodayIntent.DismissCycleComplete) },
-                                rewardedReady = rewardedAd.isReady,
+                                rewardOffered = rewardOffered,
                                 onWatchRewarded = onWatchRewarded
                             )
-                            if (isAdsSupported) {
-                                Spacer(Modifier.height(VxSpace.md))
-                                AdBanner()
-                            }
                             Spacer(Modifier.height(VxSpace.xl))
                         }
                     }
@@ -410,7 +418,8 @@ private fun DashboardCard(
     onOpenReport: () -> Unit,
     onOpenDiscover: () -> Unit,
     onDismissCycle: () -> Unit,
-    rewardedReady: Boolean,
+    /** A rewarded ad is loaded and ads are on: offer the "Ad-free day". */
+    rewardOffered: Boolean,
     onWatchRewarded: () -> Unit
 ) {
     val colors = LuminaTheme.colors
@@ -468,11 +477,12 @@ private fun DashboardCard(
                 },
                 onClick = onOpenReport
             )
-            else -> if (isAdsSupported) {
+            // States the reward before the ad; watching is always the user's choice.
+            else -> if (rewardOffered) {
                 PromptStrip(
                     icon = VxIcons.Sparkles,
                     title = stringResource(Res.string.today_reward_title),
-                    body = stringResource(if (rewardedReady) Res.string.today_reward_ready_body else Res.string.today_reward_body),
+                    body = stringResource(Res.string.today_reward_body),
                     onClick = onWatchRewarded
                 )
             }

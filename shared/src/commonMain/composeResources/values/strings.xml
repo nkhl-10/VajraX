@@ -241,6 +241,7 @@
     <string name="onboarding_terms">Terms</string>
     <string name="onboarding_privacy">Privacy</string>
     <string name="onboarding_stays_on_this_device_2">Stays on this device</string>
+    <string name="onboarding_ads_notice">Free with ads. Your habits stay on this device; ads and crash reports send device data to Google.</string>
     <string name="onboarding_get_started">Get started</string>
     <string name="onboarding_real_progress">Real progress</string>
     <string name="onboarding_one_tap_check_ins">One-tap check-ins</string>
@@ -346,7 +347,7 @@
     <string name="profile_delete_fmt">Delete “%1$s”?</string>
     <string name="profile_habits_fmt">%1$s habits</string>
     <string name="profile_test_reminder_sent">Test reminder sent</string>
-    <string name="profile_offline_on_this_device_v_fmt">Offline · on this device · v%1$s</string>
+    <string name="profile_offline_on_this_device_v_fmt">Habit data stays on this device · v%1$s</string>
     <string name="profile_english_is_the_only_language">English is the only language for now.</string>
     <string name="profile_long_press_your_home_screen">Long-press your home screen → Widgets → VAJRAX.</string>
     <string name="profile_complete_fmt">%1$s% complete</string>
@@ -461,12 +462,14 @@
     <string name="profile_delete_all_signed_in_body">Removes your habits, history and settings from this phone and signs you out. Your account keeps its backup — delete the account to remove that too.</string>
     <string name="account_profile_updated">Profile updated</string>
     <string name="account_signing_in">Signing you in…</string>
-    <string name="today_reward_title">Support VAJRAX</string>
-    <string name="today_reward_body">Watch a short rewarded ad to unlock today\'s focus boost</string>
-    <string name="today_reward_ready_body">Tap to watch a short ad and claim today\'s focus boost</string>
-    <string name="today_reward_earned">Focus boost unlocked — keep building momentum.</string>
-    <string name="today_reward_loading">Loading rewarded ad, try again in a moment.</string>
+    <string name="today_reward_title">Ad-free day</string>
+    <string name="today_reward_body">Watch one short ad to hide ads for 24 hours</string>
+    <string name="today_reward_earned">No ads for the next 24 hours. Thanks for watching!</string>
+    <string name="today_reward_loading">The ad isn't ready yet. Try again in a moment.</string>
     <string name="profile_send_feedback">Send feedback</string>
+    <string name="profile_crash_reports">Crash reports</string>
+    <string name="profile_crash_reports_subtitle">Send crash details to Google Firebase so bugs get fixed. Never your habits.</string>
+    <string name="profile_ad_privacy_options">Ad privacy options</string>
     <string name="profile_feedback_title">Send feedback</string>
     <string name="profile_feedback_subtitle">Share a bug report or suggestion. Stored securely with our team.</string>
     <string name="profile_feedback_email">Your email</string>

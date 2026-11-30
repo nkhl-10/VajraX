@@ -6,6 +6,9 @@ import androidx.compose.ui.Modifier
 
 actual val isAdsSupported: Boolean = false
 
+@Composable
+actual fun rememberAdsVisible(): Boolean = false
+
 /** Web stub — AdMob is Android-only here. */
 @Composable
 actual fun AdBanner(adUnitId: String, modifier: Modifier) {

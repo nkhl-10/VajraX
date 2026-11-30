@@ -29,7 +29,6 @@ kotlin {
             implementation(libs.play.services.ads)
             implementation(project.dependencies.platform(libs.firebase.bom))
             implementation(libs.firebase.crashlytics)
-            implementation(libs.firebase.analytics)
             implementation(libs.firebase.firestore)
         }
     }
@@ -140,3 +139,39 @@ tasks.whenTaskAdded {
         enabled = false
     }
 }
+
+// A release build must never ship Google's test ads or go out unsigned. Debug builds are not checked.
+// For a throwaway local release build only: -Pvajrax.skipReleaseChecks=true (never for an upload).
+val releaseAdIds = mapOf(
+    "vajrax.admob.app_id" to localSetting("vajrax.admob.app_id"),
+    "vajrax.admob.banner_id" to localSetting("vajrax.admob.banner_id"),
+    "vajrax.admob.rewarded_id" to localSetting("vajrax.admob.rewarded_id")
+)
+val verifyReleaseConfig by tasks.registering {
+    group = "verification"
+    description = "Fails the release build on missing or test AdMob IDs, or a missing upload key."
+    // Plain values only: the configuration cache can't keep references to the build script.
+    val adIds = releaseAdIds.toMap()
+    val signed = hasReleaseSigning
+    val skip = providers.gradleProperty("vajrax.skipReleaseChecks").orNull == "true"
+    val testPublisher = "3940256099942544"
+    doLast {
+        if (skip) {
+            logger.warn("vajrax.skipReleaseChecks=true: this release build is NOT for upload.")
+            return@doLast
+        }
+        val problems = buildList {
+            adIds.forEach { (key, value) ->
+                when {
+                    value.isBlank() -> add("$key is not set (local.properties)")
+                    testPublisher in value -> add("$key is a Google test ID")
+                }
+            }
+            if (!signed) add("upload key missing: set vajrax.signing.* (keystore.properties) or the VAJRAX_* env vars")
+        }
+        check(problems.isEmpty()) {
+            "Release build blocked (doc/release/play-store-listing.md § 2.4, § 3):\n- " + problems.joinToString("\n- ")
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyReleaseConfig) }

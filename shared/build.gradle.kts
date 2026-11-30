@@ -70,6 +70,7 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.fragment)
             implementation(libs.play.services.ads)
+            implementation(libs.user.messaging.platform)
         }
 
         wasmJsMain.dependencies {
