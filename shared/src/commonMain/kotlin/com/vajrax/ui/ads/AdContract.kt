@@ -40,3 +40,20 @@ expect class RewardedAdState {
      */
     fun show(onReward: () -> Unit, onDismiss: () -> Unit = {})
 }
+
+/**
+ * A full-screen ad for natural breaks (Android: AdMob interstitial), kept rare on purpose:
+ * only after the user finishes a step (starting a routine from a template), never during
+ * onboarding or when the app opens, at most once every [AD_BREAK_INTERVAL_HOURS] hours, never
+ * during an "Ad-free day", and only if an ad is already loaded (it never makes the user wait).
+ */
+@Composable
+expect fun rememberBreakAd(adUnitId: String = ""): BreakAd
+
+const val AD_BREAK_INTERVAL_HOURS = 6
+
+@Stable
+expect class BreakAd {
+    /** Shows the ad if every rule above allows it; [onDone] runs after it closes, or at once. */
+    fun showAtBreak(onDone: () -> Unit = {})
+}

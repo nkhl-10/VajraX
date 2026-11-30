@@ -13,7 +13,7 @@ Checked on **30 Nov 2026** against commit `398289b` (branch `development`); the 
 |---|---|
 | Accounts, cloud sync, web app | **Off.** `vajrax.api.url` is not set for release, so `ApiConfig` is absent and the account UI is hidden. Do not declare account creation. |
 | Habit data | Local only (SQLDelight, app-private storage, Android backup rules). JSON export goes only to a file the user picks. |
-| Ads | **Google AdMob only.** One anchored adaptive banner on Today, plus an optional rewarded ad whose reward is real (24 h ad-free). No interstitial, app-open or native ads in v1. |
+| Ads | **Google AdMob only.** Anchored adaptive banners on Today and Report, one capped interstitial after starting a routine from Discover, and an optional rewarded ad whose reward is real (24 h ad-free). No app-open or native ads in v1. |
 | Consent | **Google UMP** (User Messaging Platform) consent before any ad request; "Privacy & ads" entry in Profile. |
 | Crash reports | Firebase Crashlytics: starts only after the Welcome notice, Profile › Crash reports switch, never in debug builds. |
 | Analytics | **Removed** (Firebase Analytics dependency and calls deleted). AdMob and Play Console report revenue, installs and retention. |
@@ -49,7 +49,7 @@ Checked on **30 Nov 2026** against commit `398289b` (branch `development`); the 
 | F2 | Open | Smoke-test the minified build on a device through internal testing (AGP upgrade still advised). |
 | F3 | **Fixed** | Licences list Google Mobile Ads SDK + UMP, Firebase, AndroidX Fragment/Lifecycle. |
 | Rules | **Written, not deployed** | `firebase/firestore.rules`: feedback is create-only (exact fields, sizes, server time), never readable from a client; everything else closed. 12 emulator tests pass. Owner: deploy (`global-release.md` § 4 item 8). |
-| F4 | **Fixed** | Anchored adaptive banner pinned above the list with 16 dp clear space on both sides, space reserved while loading, dropped on load failure, `pause`/`resume`/`destroy` follow the activity; rewarded ad cached per process. |
+| F4 | **Fixed** | Anchored adaptive banner pinned above the list with at least 24 dp clear space on both sides (2026-11-30 device test), space reserved while loading, no slot when offline, dropped on load failure, `pause`/`resume`/`destroy` follow the activity; rewarded ad cached per process; the Ad-free day offer moved to the end of the list so its late arrival never moves the banner. |
 | F5 | **Fixed** | Crashlytics never sends from debug builds; unused `src/main/AndroidManifest.xml` deleted; manifest comment corrected. |
 
 Also fix before upload (these do not block upload, but each one ships a visible defect or adds release risk):
@@ -70,9 +70,11 @@ Also fix before upload (these do not block upload, but each one ships a visible 
 
 | Placement | Format | Rules |
 |---|---|---|
-| Today screen, below the dashboard card | Anchored **adaptive** banner (`AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize`) | ≥16 dp clear space from every tappable element; never directly above or below the check-in circles or header icon buttons. One banner per screen. |
-| Today dashboard tile "Ad-free day" | Rewarded | User-initiated only. Shown only when an ad is loaded (one cached ad per process), shown only on tap. Reward: no banner for 24 h, granted in the earned-reward callback. States the reward before the ad. |
-| Never | — | Onboarding/Welcome, template pick, focus timer, value sheet, dialogs, widgets, notifications, Legal and Profile pages. No interstitial or app-open ads in v1, because they interrupt the check-in loop. |
+| Today screen, below the dashboard card | Anchored **adaptive** banner (`AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize`) | Pinned (never scrolls). ≥24 dp clear space from every tappable element; nothing above it appears late and pushes it down. No slot when offline. One banner per screen. |
+| Report screen, under the header | Same banner unit | Pinned under the week/month switch (24 dp from it), so it never scrolls under the floating nav bar. Only once the report has data. |
+| After starting a routine from Discover | **Interstitial** ("Routine break", `BreakAd`) | A natural break (the new routine is saved, Today opens behind the ad). At most once every 6 h; never on app launch, during onboarding, in the first 24 h after install (debug builds: no grace) or during an ad-free day; shown only if already loaded, so it never makes the user wait. |
+| End of Today's list, "Ad-free day" | Rewarded | User-initiated only. Shown only when an ad is loaded (one cached ad per process), shown only on tap. Reward: no ads for 24 h (banners and the interstitial), granted in the earned-reward callback. States the reward before the ad. |
+| Never | — | Onboarding/Welcome, template pick, focus timer, value sheet, dialogs, widgets, notifications, Legal and Profile pages. No app-open ads, and no full-screen ad on opening any screen: they interrupt the check-in loop and Play's Better Ads rules forbid unexpected interstitials. |
 
 ### 2.2 Consent and initialisation order (as built, 30 Nov 2026)
 
@@ -87,7 +89,7 @@ Also fix before upload (these do not block upload, but each one ships a visible 
 
 1. In the AdMob account, complete the payments profile and tax details.
 2. Add the app (Android, "not yet published"), and link it to the Play listing after the first production release. Wait for AdMob **app readiness** review.
-3. Create two ad units: **Today banner** (Banner) and **Ad-free day** (Rewarded; reward item `ad_free_day`, amount 1).
+3. Create three ad units: **Banner** (used on Today and Report), **Ad-free day** (Rewarded; reward item `ad_free_day`, amount 1) and **Routine break** (Interstitial; frequency capping in AdMob optional, the app already caps it at 1 per 6 h).
 4. In Privacy & messaging, create and publish the **European regulations (GDPR)** message and the **US states regulations** message. UMP shows these.
 5. In Blocking controls, set the max ad content rating to **PG** and block sensitive categories (gambling, dating, alcohol, politics, get-rich-quick).
 6. Publish `app-ads.txt` at `https://<your-domain>/app-ads.txt` using the line AdMob gives you, and use the same domain as the Play listing "Website".
@@ -99,6 +101,7 @@ Also fix before upload (these do not block upload, but each one ships a visible 
 vajrax.admob.app_id=ca-app-pub-XXXXXXXXXXXXXXXX~XXXXXXXXXX
 vajrax.admob.banner_id=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX
 vajrax.admob.rewarded_id=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX
+vajrax.admob.interstitial_id=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX
 # leave empty for the offline release:
 vajrax.api.url=
 ```
@@ -170,7 +173,7 @@ First release of VAJRAX: habit routines with check-ins, focus timer, streaks, we
 | Phone screenshots | 2–8, 9:16, 320–3840 px, from the release build, banner visible as shipped | **Missing** |
 | 7" and 10" tablet screenshots | Recommended, not needed to publish (large-screen listing and promotion) | Missing |
 
-Suggested screenshot set: Today (dial), Today (list) with banner, Calendar, Report, Discover templates, Widgets on a home screen.
+Suggested screenshot set: Today (list) with banner, Today (dial), Calendar, Report, Discover templates, Widgets on a home screen.
 
 ---
 
@@ -227,6 +230,7 @@ Habit titles, check-ins, notes, goals and reflections never leave the device in 
 
 ## 10. Testing and rollout
 
+0. **Automated device journey (before every upload):** `VXD_SERIAL=<serial> python3 tools/device-test/journey.py androidApp-debug.apk` runs a first-time user through onboarding, Today, check-in, Add habit, reminders, Calendar, Report, the Discover routine break ad and its 6-hour cap, and the Terms, then 2000 monkey taps. Each step checks crashes, ANRs, labels and 48 dp targets and saves a screenshot. It uninstalls the app first (erases its data on that device). Use a debug build (test ads) and a device with internet.
 1. **Internal testing:** upload the signed AAB and `mapping.txt`, and install from Play on 3–4 devices: Android 8 (minSdk 26), Android 16, a 2 GB RAM phone and a tablet. Smoke test: onboarding, consent form (use an EEA VPN or UMP debug geography), banner, rewarded ad-free day, check-in, timer, reminders, widgets, export, dark mode, 200 % font and RTL.
 2. **Closed testing:** required for personal developer accounts created after 13 Nov 2023, with **≥12 testers opted in for 14 consecutive days**. Turn on the pre-launch report and fix critical issues.
 3. **Production access:** apply after the closed test, then do a staged rollout of 10 % → 20 % → 50 % → 100 %.

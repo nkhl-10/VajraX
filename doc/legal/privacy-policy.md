@@ -25,7 +25,7 @@ Everything you enter is kept in the app's private storage, which other apps cann
 
 ## Ads (Google AdMob)
 
-VAJRAX shows one banner on the Today screen. You can also choose to watch a rewarded ad to hide the banner for 24 hours. Google AdMob, a service of Google LLC, chooses and serves these ads. To do so, Google may collect your device's advertising ID, your IP address (from which it can estimate an approximate location), device and app information, and how you interact with ads. Google uses this to deliver and measure ads, limit how often you see the same ad and prevent fraud, and, only if you allow it, to personalise ads.
+VAJRAX shows a banner on the Today and Report screens and, now and then, a full-screen ad after you start a routine from a template (at most once every 6 hours, and never when you open the app). You can also choose to watch a rewarded ad to hide all ads for 24 hours. Google AdMob, a service of Google LLC, chooses and serves these ads. To do so, Google may collect your device's advertising ID, your IP address (from which it can estimate an approximate location), device and app information, and how you interact with ads. Google uses this to deliver and measure ads, limit how often you see the same ad and prevent fraud, and, only if you allow it, to personalise ads.
 
 In the European Economic Area, the UK and Switzerland, and wherever else the law requires it, the app asks for your choice on Google's consent form before any ad is requested. You can change it at any time in Profile › Ad privacy options. On any phone you can reset or delete your advertising ID in the phone's settings.
 

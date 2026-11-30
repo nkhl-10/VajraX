@@ -26,3 +26,11 @@ actual class RewardedAdState {
         onDismiss()
     }
 }
+
+@Composable
+actual fun rememberBreakAd(adUnitId: String): BreakAd = BreakAd()
+
+@Stable
+actual class BreakAd {
+    actual fun showAtBreak(onDone: () -> Unit) = onDone()
+}

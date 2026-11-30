@@ -24,6 +24,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.vajrax.domain.repository.GoalTargetType
 import com.vajrax.resources.*
+import com.vajrax.ui.ads.AdBanner
 import com.vajrax.ui.designsystem.*
 import com.vajrax.ui.theme.LuminaTheme
 import com.vajrax.ui.theme.VxSpace
@@ -70,6 +71,18 @@ fun ReportScreen(
             )
         }
         Spacer(Modifier.height(VxSpace.lg))
+        // One banner, pinned under the header like Today's: it never scrolls under the floating nav
+        // bar, and keeps 24 dp from the week/month switch above and the report below.
+        if (state.hasData && !state.isLoading) {
+            AdBanner(
+                modifier = Modifier.padding(
+                    start = VxSpace.gutter,
+                    end = VxSpace.gutter,
+                    top = VxSpace.sm,
+                    bottom = VxSpace.xxl
+                )
+            )
+        }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = VxSpace.lg)) {
             when {
                 state.isLoading -> LoadingSkeleton()

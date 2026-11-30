@@ -10,7 +10,7 @@ You may use VAJRAX for your own personal habit tracking. You must be at least 13
 
 ## Ads
 
-VAJRAX is free and shows ads served by Google AdMob. Watching a rewarded ad is always your choice; its reward (24 hours without banner ads) has no cash value and cannot be transferred.
+VAJRAX is free and shows ads served by Google AdMob: banners on some screens and, now and then, a full-screen ad after you start a routine from a template. Watching a rewarded ad is always your choice; its reward (24 hours without ads) has no cash value and cannot be transferred.
 
 ## Your data
 

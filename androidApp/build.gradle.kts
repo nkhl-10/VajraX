@@ -106,6 +106,7 @@ android {
             // Always use Google test ad unit IDs in debug builds to stay policy-safe.
             buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
             buildConfigField("String", "ADMOB_REWARDED_ID", "\"ca-app-pub-3940256099942544/5224354917\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
         }
         release {
             isMinifyEnabled = true
@@ -113,6 +114,7 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("String", "ADMOB_BANNER_ID", "\"${localSetting("vajrax.admob.banner_id")}\"")
             buildConfigField("String", "ADMOB_REWARDED_ID", "\"${localSetting("vajrax.admob.rewarded_id")}\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"${localSetting("vajrax.admob.interstitial_id")}\"")
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -143,7 +145,8 @@ tasks.whenTaskAdded {
 val releaseAdIds = mapOf(
     "vajrax.admob.app_id" to localSetting("vajrax.admob.app_id"),
     "vajrax.admob.banner_id" to localSetting("vajrax.admob.banner_id"),
-    "vajrax.admob.rewarded_id" to localSetting("vajrax.admob.rewarded_id")
+    "vajrax.admob.rewarded_id" to localSetting("vajrax.admob.rewarded_id"),
+    "vajrax.admob.interstitial_id" to localSetting("vajrax.admob.interstitial_id")
 )
 val verifyReleaseConfig by tasks.registering {
     group = "verification"

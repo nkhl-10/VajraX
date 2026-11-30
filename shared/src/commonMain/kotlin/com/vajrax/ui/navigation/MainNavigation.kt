@@ -50,6 +50,7 @@ import com.vajrax.domain.usecase.PreferencesService
 import com.vajrax.platform.LocalPlatformActions
 import com.vajrax.presentation.mvi.MviViewModel
 import com.vajrax.resources.*
+import com.vajrax.ui.ads.rememberBreakAd
 import com.vajrax.ui.components.FloatingPillNavBar
 import com.vajrax.ui.designsystem.LocalReminderAccess
 import com.vajrax.ui.designsystem.LocalVxSnackbar
@@ -245,9 +246,18 @@ fun MainNavigation(appViewModel: AppViewModel) {
         if (platform.requiresAccount && !accountState.signedIn && !exempt) navController.resetTo(AccountRoute(gate = true))
     }
 
+    // A routine started from Discover is a natural break: the full-screen ad may show there (rarely,
+    // see BreakAd). Never after the onboarding routine.
+    val breakAd = rememberBreakAd()
     LaunchedEffect(activationVm) {
         activationVm.effect.collect { e ->
-            if (e is ActivationEffect.Activated) navController.resetTo(HomeRoute)
+            if (e is ActivationEffect.Activated) {
+                val entry = navController.currentBackStackEntry
+                val fromDiscover = entry?.destination?.hasRoute(CustomizeRoute::class) == true &&
+                    !entry.toRoute<CustomizeRoute>().fromOnboarding
+                navController.resetTo(HomeRoute)
+                if (fromDiscover) breakAd.showAtBreak()
+            }
         }
     }
 
