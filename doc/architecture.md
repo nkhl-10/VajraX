@@ -6,7 +6,7 @@
 * **Framework**: Kotlin Multiplatform (KMP) & Compose Multiplatform 1.12.0
 * **Architecture Pattern**: Clean Architecture + MVVM to handle complex behavioral states predictably across platforms.
 * **Dependency Injection**: Koin
-* **Backend**: Supabase (Auth, Cloud Sync)
+* **Backend**: VAJRAX server (Ktor + PostgreSQL: accounts, cloud sync), not in the offline 1.0 release
 
 ## 2. Monorepo Structure
 VAJRAX is built as a single monorepo:

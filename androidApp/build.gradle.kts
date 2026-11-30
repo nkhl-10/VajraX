@@ -75,8 +75,6 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-        buildConfigField("String", "SUPABASE_URL", "\"${localSetting("vajrax.supabase.url")}\"")
-        buildConfigField("String", "SUPABASE_KEY", "\"${localSetting("vajrax.supabase.key")}\"")
         // VAJRAX server for accounts and sync (local.properties `vajrax.api.url`); empty = offline-only.
         buildConfigField("String", "API_BASE_URL", "\"${localSetting("vajrax.api.url")}\"")
         manifestPlaceholders["admobAppId"] = localSetting("vajrax.admob.app_id").ifEmpty { "ca-app-pub-3940256099942544~3347511713" }

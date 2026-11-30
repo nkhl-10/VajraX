@@ -54,9 +54,8 @@ This roadmap defines the complete lifecycle of VAJRAX from a technical scaffold 
 - [x] Build meaningful evidence-based reports (The Personal Growth Dashboard).
 - [x] Compute 5 real Character Dimensions (Self-Respect, Independence, Competence, Boundaries, Calmness).
 
-## 🟢 PHASE 17: Supabase Integration (COMPLETED)
-- [x] Create Supabase cloud schema with Row Level Security (RLS) policies ([supabase_setup.md](file:///c:/Users/User/AndroidStudioProjects/VajraX/doc/supabase_setup.md)).
-- [x] Build SupabaseSyncManager for background offline-first delta synchronization.
+## ⚪ PHASE 17: Supabase Integration (REMOVED 2026-11-30)
+- Never wired in; replaced by the VAJRAX server (`server/`, accounts + sync). The schema, setup guide and `SupabaseSyncManager` were deleted.
 
 ## 🟢 PHASE 18: AI Integration (COMPLETED)
 - [x] Build AiPatternInterpreter sitting above the deterministic engine to explain real behavioral data without hallucination.

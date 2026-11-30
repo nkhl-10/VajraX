@@ -79,5 +79,5 @@ When an action is completed:
 2. **CALENDAR**: Weekly schedule matrix & consistency heatmap.
 3. **DISCOVER**: Curated Life Paths and Book-to-Life templates.
 4. **REPORT**: Overall completion, Principle Strength, and Transparent Pattern Discovery.
-5. **PROFILE**: Identity, Active Path, Supabase sync status, and theme controls.
+5. **PROFILE**: Identity, Active Path, account and sync status, and theme controls.
 

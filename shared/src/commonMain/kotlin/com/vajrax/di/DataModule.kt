@@ -11,7 +11,6 @@ import com.vajrax.data.local.VajraDatabase
 import com.vajrax.data.remote.ApiClient
 import com.vajrax.data.remote.ApiConfig
 import com.vajrax.data.remote.MemoryTokenStore
-import com.vajrax.data.remote.SupabaseSyncManager
 import com.vajrax.data.remote.TemplateLibrarySync
 import com.vajrax.data.remote.TokenStore
 import com.vajrax.data.remote.createHttpClient
@@ -129,7 +128,6 @@ fun dataModule() = module {
     single { LifePathTemplateEngine(get(), get()) }
     single { BookToLifeManager(get(), get()) }
     single { GrowthAnalyticsManager(get(), get()) }
-    single { SupabaseSyncManager(get(), get(), get()) }
     single { AiPatternInterpreter() }
     single { com.vajrax.domain.ai.AiHumanTouchEngine() }
     single { AiClient(get(), get()) }

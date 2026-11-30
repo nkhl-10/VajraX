@@ -42,7 +42,7 @@ class PathViewModel(
                         isLoading = false,
                         providedTemplates = provided,
                         customTemplates = custom,
-                        communityTemplates = emptyList() // Will be loaded from Supabase eventually
+                        communityTemplates = emptyList() // No community templates yet
                     )
                 }
             } catch (e: Exception) {

@@ -23,7 +23,7 @@ To ensure VAJRAX is a production-grade, highly reliable Life OS (not just a prot
 *   **Pagination**: For large datasets (e.g., past evidence logs), use pagination or cursor-based loading rather than loading thousands of rows into memory.
 
 ## 5. Network & Background Execution
-*   **WorkManager & Background Sync**: All background data syncing (Supabase) and Analytics must use `WorkManager` (Android) or `BGTaskScheduler` (iOS) adhering to Doze Mode constraints.
+*   **WorkManager & Background Sync**: All background data syncing (VAJRAX server) must use `WorkManager` (Android) or `BGTaskScheduler` (iOS) adhering to Doze Mode constraints.
 *   **Retry + Exponential Backoff**: Network calls must gracefully retry on failure using an exponential backoff policy instead of aggressively pinging the server.
 
 ## 6. Build & Release

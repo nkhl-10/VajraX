@@ -120,5 +120,5 @@ When the user opens the app, they should never wonder what to do next. The **NOW
 ## 5. Technical & Architecture Non-Negotiables
 - **Compose Multiplatform**: Shared 100% Kotlin codebase across Android & iOS.
 - **Offline-First Single Source of Truth**: SQLite via SQLDelight. UI responds in <16ms.
-- **Supabase Cloud Sync**: Background bi-directional sync with Row Level Security (RLS).
+- **Cloud Sync**: Background bi-directional sync with the VAJRAX server (accounts, last-write-wins).
 - **Zero Gamification Gimmicks**: No fire emojis, cartoon animations, or streak-loss punishment.

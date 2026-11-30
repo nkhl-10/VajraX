@@ -16,7 +16,7 @@ This document defines the exact dependency stack and monorepo structure for buil
 | **Networking**| Ktor                             | 3.5.2           |
 | **DI**        | Koin                             | latest stable   |
 | **Database**  | SQLDelight                       | latest stable   |
-| **Backend**   | Supabase                         | latest stable   |
+| **Backend**   | VAJRAX server (Ktor + PostgreSQL) | in repo `server/` |
 | **Push**      | FCM (Android) / APNs (iOS)       | Native specific |
 | **Build**     | Gradle Version Catalog (`.toml`) | Latest          |
 
@@ -35,7 +35,7 @@ vajrax/
 ├── shared/ (commonMain)
 │   ├── Compose Multiplatform (UI, Material 3, Navigation)
 │   ├── Architecture (MVVM, Clean Arch use cases)
-│   ├── Data Layer (SQLDelight, Supabase API, Ktor)
+│   ├── Data Layer (SQLDelight, VAJRAX server API, Ktor)
 │   └── Core utilities (Coroutines, DateTime, Serialization, Koin DI)
 │
 ├── androidApp/ (androidMain)
@@ -55,4 +55,4 @@ vajrax/
 
 ## 4. KMP Implementation Rules
 - **Avoid AndroidX assumptions**: Do not automatically use `androidx.*` dependencies. Prefer JetBrains Compose Multiplatform packages for UI, Foundation, and Material.
-- **Dependency Minimization**: Keep the stack tight. Use Ktor + SQLDelight + Koin + Supabase. Avoid adding one-off libraries for trivial features.
+- **Dependency Minimization**: Keep the stack tight. Use Ktor + SQLDelight + Koin. Avoid adding one-off libraries for trivial features.

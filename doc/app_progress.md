@@ -27,7 +27,7 @@ _Last updated: 2026-10-05 (online phase: own server, accounts + cloud sync, webs
 | Server (Ktor + PostgreSQL) | ✅ Implemented, production-mode jar and Jib image verified on the box |
 | Website + web app (browser) | ✅ Implemented, verified in headless Chrome (sign in, check in, reload, reset password, delete account) |
 | Google Cloud deploy kit (`deploy/`) | ✅ Ready for you to run (Cloud Run + Cloud SQL + Secret Manager); nothing deployed yet |
-| Legacy Supabase code | ⏸ Untouched and unused |
+| Legacy Supabase code | Removed 2026-11-30 (accounts and sync use the VAJRAX server) |
 | iOS | ⏸ Not built or verified (the iOS entry point `MainViewController` was already missing) |
 
 ---
@@ -158,7 +158,7 @@ Checklist audit (architecture, code quality, "human-designed" UX, edge cases, on
 | One rule set for app + widget | `domain/today/TodayPlanner` (phases, counts, wrap-up, weekly-review window) used by Home and `WidgetData`; `domain/habit/CheckInAction` decides Done / +1 / Start / Log everywhere. Widget Done on a timed or measured habit opens the app on that habit instead of logging the full target |
 | Forgiving UX | Discard-changes prompt on edited sheets (`VxBottomSheet`), inline email validation, Undo for dial check-in / snooze / move / +1 / value, confirm for goal delete and discarding a timer session, back on the timer pauses + asks, when the first cycle ends Home shows "N days done — keep it going or pick the next template" (opens Discover) and Profile shows "N-day cycle complete" while the day count keeps going, skipping "Your day" saves explicit defaults and the editor offers **Turn on** for reminders |
 | Coroutines & lifetime | `runCatchingCancellable` (never swallows cancellation), idempotent `startup()`, DB open on IO, `collectAsStateWithLifecycle`, Builder / Routine / Habit-detail view models as Koin factories, onboarding progress survives process death |
-| Config & secrets | `domain/BusinessRules` (snooze minutes, streak threshold, windows), `NotificationPrivacy` enum (stored values unchanged), Supabase URL/key from untracked `local.properties` → `BuildConfig`, hard-coded test login removed from `AuthRepositoryImpl` (sign-in now says it isn't available yet), `VxLog` for every former silent catch |
+| Config & secrets | `domain/BusinessRules` (snooze minutes, streak threshold, windows), `NotificationPrivacy` enum (stored values unchanged), hard-coded test login removed from `AuthRepositoryImpl` (sign-in now says it isn't available yet), `VxLog` for every former silent catch |
 | Strings | Compose resources (`shared/src/commonMain/composeResources/values/strings.xml`, ~380 keys, `Res.string.*`) for all live screens and the nav bar; widgets, notifications and the pin-widget toast use Android `res/values/strings.xml` (with a plural for the snooze description). Copy pass: sentence case, one noun set (routine / template / habit) |
 | Accessibility | 48 dp touch targets (chips, segments, swatches, day picker, calendar cells), dial TalkBack actions (Check in / Previous / Next) and auto list view at font scale ≥ 1.5, timer announces per minute, `textTertiary` ≥ 4.5:1, system "remove animations" honoured (Compose follows the animator scale; tilt shadows switch off), long names ellipsize |
 | Design system | `VxShape.card` / `VxShape.control` radius tokens, shared prompt / add-box components, distinct Missed vs Upcoming calendar cells, clock icon on the Snooze notification action |

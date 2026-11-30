@@ -12,7 +12,7 @@ VAJRAX is a premium behavioral Life OS for Android & iOS. It is not a gamified h
 - **UI Framework**: Compose Multiplatform 1.12.0 (using "VAJRAX Morphism" - Obsidian Dark Mode, Glassmorphism).
 - **Architecture**: Clean Architecture with MVVM. Shared logic in `commonMain`.
 - **Database**: SQLDelight (Multiplatform offline storage).
-- **Networking**: Ktor 3.5.2 & Supabase (Backend).
+- **Networking**: Ktor 3.5.2; backend is the VAJRAX server (`server/`).
 - **Dependency Injection**: Koin.
 - **Platform Specifics**: Health Connect/UsageStats (Android) and HealthKit/Screen Time (iOS).
 

@@ -6,9 +6,7 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
 /**
- * Phase 2.4: Networking and Backend Prep.
- * Configures the multiplatform Ktor HttpClient, which will be used
- * for Supabase backend synchronization and auth.
+ * Plain JSON Ktor client for the dormant AI client. Accounts and sync use [ApiClient] instead.
  */
 fun createHttpClient(): HttpClient {
     return HttpClient {

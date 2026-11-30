@@ -79,7 +79,6 @@ class VajraApplication : Application() {
                 )
             }
         }
-        com.vajrax.data.remote.SupabaseConfig.configure(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY)
         TimeFormat.use24Hour = android.text.format.DateFormat.is24HourFormat(this)
         ReminderReceiver.ensureChannel(this)
         appScope.launch {
