@@ -43,7 +43,7 @@ Checked on **30 Nov 2026** against commit `398289b` (branch `development`); the 
 | B3 | **Fixed** | Rewarded "Ad-free day": the earned-reward callback stores 24 h in `AdsGate.adFreeUntilMs`; the banner and the offer disappear and come back when it ends. The offer shows only when an ad is loaded; copy states the reward before the ad. |
 | B4 | **Guarded** | `verifyReleaseConfig` (runs before every release build) fails on a missing or Google-test `vajrax.admob.*` value. Owner: create the AdMob app and units, add the IDs (§ 2.3–2.4). |
 | B5 | **Guarded** | The same task fails when no upload key is configured. Owner: create the key and enrol in Play App Signing (§ 3). |
-| B6 | Open | Owner: screenshots and feature graphic (§ 6). |
+| B6 | **Ready** | Feature graphic, 8 phone, 8 seven-inch and 8 ten-inch tablet screenshots in `androidApp/src/main/play/` (§ 6). Owner uploads them. |
 | B7 | Open | Owner: host `doc/legal/privacy-policy.md` (the site build already renders it at `/privacy-policy`), add `app-ads.txt`, fill the `SET at release` placeholders. |
 | F1 | **Fixed** | No `\'` left in Compose strings. |
 | F2 | Open | Smoke-test the minified build on a device through internal testing (AGP upgrade still advised). |
@@ -160,10 +160,24 @@ Every claim in the description matches a feature in the 1.0 Android app. Do not 
 |---|---|---|
 | App icon | 512×512 PNG, 32-bit | Ready: `play/listings/en-US/graphics/icon/1.png` |
 | Feature graphic | 1024×500 | Ready: `play/listings/en-US/graphics/feature-graphic/1.png` (brand gradient, real Today cards) |
-| Phone screenshots | 2–8, at most 2:1 | Ready: 8 × 1080×2160 in `play/listings/en-US/graphics/phone-screenshots/`: Today, dial, check-in sheet, calendar week, month, report, Discover, themed plans |
-| Tablet screenshots | Recommended, not required | Not made |
+| Phone screenshots | 2–8; 9:16 at 1080×1920 or more to be eligible for Play recommendations | Ready: 8 × 1080×1920 (9:16, 24-bit PNG) in `play/listings/en-US/graphics/phone-screenshots/`: Today, dial, check-in sheet, calendar week, month, report, Discover, themed plans |
+| 7-inch tablet screenshots | Not required; at least 4 (1080–7680 px, 9:16 or 16:9) to show on large-screen devices | Ready: the same 8 screens, 1080×1920 at 617 dp wide, in `tablet-screenshots/` |
+| 10-inch tablet screenshots | Same as 7-inch | Ready: the same 8 screens, 1440×2560 at 720 dp wide, in `large-tablet-screenshots/` |
 
-Screenshots come from the debug build on the emulator with two weeks of demo data (`tools/device-test/store_screens.py`): clean status bar, airplane mode so no test-ad label shows. The listing says the app is supported by ads.
+Screenshots come from the debug build on the emulator with two weeks of demo data (`tools/device-test/store_screens.py`, `WxH [density]` per device type): clean status bar (demo mode, Wi-Fi shown as connected), airplane mode so no test-ad label shows. The debug build shows the same screens as release (no account UI in either). The listing says the app is supported by ads. The tablet shots show the phone layout stretched to the tablet width: that is what 1.0 shows on a tablet (Play requires screenshots to show the real app); a tablet layout is a later item.
+
+Screenshot alt text (Play Console › Store listing, ≤ 140 characters each; the same for phone and tablets):
+
+| File | Alt text |
+|---|---|
+| `1-01-today` | Today screen: greeting, progress ring at 60 %, and the habit list with the next habit, Read 10 pages, ready to check in. |
+| `2-03-today-dial` | Dial view of the day: the current habit in the centre with Snooze, Done and Skip buttons, done habits ticked. |
+| `3-02-check-in-sheet` | Check-in options for one habit: mark as done, do the minimum, snooze, move to another time, skip today or add a note. |
+| `4-04-calendar` | Calendar week view: every habit of the routine with its done, missed and upcoming days. |
+| `5-05-calendar-month` | Calendar month view coloured by how much was done each day, with the habits done on the selected day. |
+| `6-07-report-more` | Weekly report: done versus planned by day, current and best streak, and the most consistent habits. |
+| `7-08-discover` | Discover: ready-made routines such as Morning Discipline and Deep Work Block, filtered by category. |
+| `8-09-themed-plans` | Themed plans: full-day routines built around one goal, such as fitness, study, career or focus. |
 
 ---
 

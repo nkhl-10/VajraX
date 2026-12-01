@@ -15,7 +15,7 @@ Owner = the Play Console and AdMob account holder. Agent = the coding assistant 
 | 7 | Agent | Smoke-test the minified release build on the emulator (journey with real ad units: no ad taps) | journey passes |
 | 8 | Owner | **Play Console › Create app:** name "VAJRAX: Habits & Routines", app, free, default language English (US) | app created |
 | 9 | Owner | **App content:** privacy policy URL; Ads: yes; App access: all functionality without special access; Content rating questionnaire; Target audience 13+ (not designed for children); Data safety from `play-store-listing.md` § 9; Advertising ID: yes (ads); Health apps: not a health app (general wellness); Financial features: none; Government and News: no | all green |
-| 10 | Owner | **Store listing:** paste texts and upload graphics from `androidApp/src/main/play/` (icon, feature graphic, 8 screenshots); category Health & Fitness or Productivity; contact e-mail; website | listing saved |
+| 10 | Owner | **Store listing:** paste texts and upload graphics from `androidApp/src/main/play/` (icon, feature graphic, 8 phone, 8 seven-inch and 8 ten-inch tablet screenshots, with the alt texts in `play-store-listing.md` § 6); category Health & Fitness or Productivity; contact e-mail; website | listing saved |
 | 11 | Owner | **Play App Signing:** accept Google-managed app signing on the first upload | enrolled |
 | 12 | Owner | **Internal testing:** upload the AAB + `mapping.txt`, add yourself, install from the Play link, check onboarding, ads consent, a check-in, a reminder, a widget | works from Play |
 | 13 | Owner | **Production:** same AAB, release notes from `play/release-notes/en-US/default.txt`, countries, staged rollout 20 % → 50 % → 100 % | sent for review |
