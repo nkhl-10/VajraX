@@ -77,13 +77,17 @@ def swipe_down(times=1):
 
 
 def scroll_to(query, down=True, tries=8):
-    """Scrolls the current list or sheet until query is on screen; returns its node or None."""
+    """Scrolls the current list or sheet until query is on screen and clear of the floating nav bar
+    and system bars (between 12 % and 80 % of the height); returns its node or None."""
+    _, h = screen_size()
+    n = None
     for _ in range(tries):
         n = vxd.find(query)
-        if n:
+        if n and h * 0.12 < (n["bounds"][1] + n["bounds"][3]) / 2 < h * 0.8:
             return n
-        (swipe_up if down else swipe_down)(1)
-    return vxd.find(query)
+        below = n is not None and (n["bounds"][1] + n["bounds"][3]) / 2 >= h * 0.8
+        (swipe_up if (down or below) else swipe_down)(1)
+    return n
 
 
 def text_in(query):
@@ -238,6 +242,8 @@ def journey(apk):
     # Welcome
     step("welcome shows Get started", wait_for("Get started", 20))
     step("welcome names ads and crash reports", wait_for("Free with ads"))
+    # 1.0 is offline-only: no account, sign-in, backup or sync anywhere.
+    step("1.0: no sign-in on the welcome screen", not vxd.find("I already have an account"))
     screen("01-welcome")
     tap("Get started", 2)
 
@@ -412,6 +418,19 @@ def journey(apk):
     if shown:
         close_ad()
 
+
+    # Profile: no account or sync card in 1.0; the rating row is there
+    tap("Profile", 2)
+    texts = ""
+    for _ in range(8):
+        texts += " ".join(vxd.label(n) for n in vxd.nodes())
+        if "Open-source licenses" in texts:
+            break
+        swipe_up()
+    step("1.0: no account, backup or sync in Profile",
+         not any(w in texts for w in ("Create account", "BACKUP & SYNC", "Backup & sync", "Sign in")))
+    step("Profile offers Rate VAJRAX", "Rate VAJRAX" in texts)
+    swipe_down(8)
 
     # Terms: offline wording
     tap("Profile", 2)
