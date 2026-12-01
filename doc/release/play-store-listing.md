@@ -18,7 +18,7 @@ Checked on **30 Nov 2026** against commit `398289b` (branch `development`); the 
 | Crash reports | Firebase Crashlytics: starts only after the Welcome notice, Profile › Crash reports switch, never in debug builds. |
 | Analytics | **Removed** (Firebase Analytics dependency and calls deleted). AdMob and Play Console report revenue, installs and retention. |
 | Feedback | Firestore feedback form **kept** (user-initiated; email + message). Create-only rules with field and size checks are in `firebase/firestore.rules` (`global-release.md` § 4 item 8); the owner deploys them. |
-| Supabase / AI code | Supabase code removed; the AI client is dormant. |
+| Supabase / AI code | Removed, with every other unreachable screen and its code (2026-12-01). |
 
 ---
 
