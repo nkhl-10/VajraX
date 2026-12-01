@@ -82,3 +82,10 @@ Release 1.0 ships database schema **version 3** (`VajraDatabase.sq` + `1.sqm`, `
 | 8 | Reminders come back after an update without opening the app. | `MY_PACKAGE_REPLACED` is in the boot receiver's intent filter. |
 | 9 | When release 2 ships, freeze its database too: add `release_2_0_user_db.sql`, made by the release-2 code the same way, and run the same checks on it. Users can skip versions, so keep the 1.0 fixture. | `ReleaseUpgradeTest` (add the 2.0 case then). |
 | 10 | Before production: install the current release from the internal track, use it, then **update** (don't reinstall) to the new build through the same track. Check the routine, history, reminders and widgets. Roll out in stages and watch Crashlytics and Android vitals for `no such column` or `no such table` errors. | Owner, with the internal testing track. |
+
+## 6. Review log
+
+| Date | Change set | Reviewer result |
+|---|---|---|
+| 2026-12-01 | cbff3b0..20b3b3e (UX fixes, Report banner, break ad, Calendar, welcome) | 11 findings (5 medium: reminder tap started a timer and could overwrite one; break ad appeared after Home loaded; break ad loaded once per process; test tool could pass falsely and tap other apps). All fixed in the next commit; re-review verdict: safe to ship. Low follow-ups also fixed (navigate behind the ad once shown, dial offer never moves the dial, defer reminder taps on edit screens, strings in resources). |
+| 2026-12-01 | Device runs | Nokia 5.3 (Android 12, 480 dp, font 1.15) and emulator (Android 17, 411 dp): journey passes; 2000-tap monkey without crash or ANR. One emulator-only ANR seen earlier during a monkey run: main thread busy in AdMob's banner WebView under a software-GPU emulator (no focused window); not seen on the phone. Watch the pre-launch report and Android vitals. |

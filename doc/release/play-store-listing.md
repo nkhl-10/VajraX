@@ -72,7 +72,7 @@ Also fix before upload (these do not block upload, but each one ships a visible 
 |---|---|---|
 | Today screen, below the dashboard card | Anchored **adaptive** banner (`AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize`) | Pinned (never scrolls). ≥24 dp clear space from every tappable element; nothing above it appears late and pushes it down. No slot when offline. One banner per screen. |
 | Report screen, under the header | Same banner unit | Pinned under the week/month switch (24 dp from it), so it never scrolls under the floating nav bar. Only once the report has data. |
-| After starting a routine from Discover | **Interstitial** ("Routine break", `BreakAd`) | A natural break (the new routine is saved, Today opens behind the ad). At most once every 6 h; never on app launch, during onboarding, in the first 24 h after install (debug builds: no grace) or during an ad-free day; shown only if already loaded, so it never makes the user wait. |
+| After starting a routine from Discover | **Interstitial** ("Routine break", `BreakAd`) | A natural break: shown right after "Start my routine", before anything else appears; Today opens behind the ad once it covers the screen, so no ad can land under a finger already tapping Home. Loaded only when Customize opens from Discover (fresh, rarely wasted). At most once every 6 h; never on app launch, during onboarding, in the first 24 h after install (debug builds: no grace), during an ad-free day, or when the app isn't in front; shown only if already loaded, so it never makes the user wait. Every decision is logged (`VajraX/Ads: Break ad …`). |
 | End of Today's list, "Ad-free day" | Rewarded | User-initiated only. Shown only when an ad is loaded (one cached ad per process), shown only on tap. Reward: no ads for 24 h (banners and the interstitial), granted in the earned-reward callback. States the reward before the ad. |
 | Never | — | Onboarding/Welcome, template pick, focus timer, value sheet, dialogs, widgets, notifications, Legal and Profile pages. No app-open ads, and no full-screen ad on opening any screen: they interrupt the check-in loop and Play's Better Ads rules forbid unexpected interstitials. |
 
@@ -106,7 +106,7 @@ vajrax.admob.interstitial_id=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX
 vajrax.api.url=
 ```
 
-The release build fails (task `:androidApp:verifyReleaseConfig`, before `preReleaseBuild`) if any `vajrax.admob.*` value is empty or contains `3940256099942544` (Google's test publisher), or if no upload key is configured. Debug builds keep the test IDs. For a throwaway local release build only: `-Pvajrax.skipReleaseChecks=true` (never upload that build).
+The release build fails (task `:androidApp:verifyReleaseConfig`, before `preReleaseBuild`) if any `vajrax.admob.*` value is empty or contains `3940256099942544` (Google's test publisher), if no upload key is configured, or if `vajrax.api.url` is set (1.0 is offline-only: its Terms and privacy policy say there are no accounts). Debug builds keep the test IDs. For a throwaway local release build only: `-Pvajrax.skipReleaseChecks=true` (never upload that build).
 
 ---
 
@@ -230,7 +230,7 @@ Habit titles, check-ins, notes, goals and reflections never leave the device in 
 
 ## 10. Testing and rollout
 
-0. **Automated device journey (before every upload):** `VXD_SERIAL=<serial> python3 tools/device-test/journey.py androidApp-debug.apk` runs a first-time user through onboarding, Today, check-in, Add habit, reminders, Calendar, Report, the Discover routine break ad and its 6-hour cap, and the Terms, then 2000 monkey taps. Each step checks crashes, ANRs, labels and 48 dp targets and saves a screenshot. It uninstalls the app first (erases its data on that device). Use a debug build (test ads) and a device with internet.
+0. **Automated device journey (before every upload):** `VXD_SERIAL=<serial> python3 tools/device-test/journey.py androidApp-debug.apk` (needs Pillow; refuses a release build and needs `VXD_SERIAL`) runs a first-time user through onboarding, Today, check-in, Add habit, reminders, Calendar, Report, the Discover routine break ad, its 6-hour cap (checked from the app's log after a fresh start, with a positive control that clears only the cap), the Android 13+ notification permission, and the Terms, then 2000 monkey taps. Each step checks crashes, ANRs, labels and 48 dp targets and saves a screenshot. It uninstalls the app first (erases its data on that device). Use a debug build (test ads) and a device with internet.
 1. **Internal testing:** upload the signed AAB and `mapping.txt`, and install from Play on 3–4 devices: Android 8 (minSdk 26), Android 16, a 2 GB RAM phone and a tablet. Smoke test: onboarding, consent form (use an EEA VPN or UMP debug geography), banner, rewarded ad-free day, check-in, timer, reminders, widgets, export, dark mode, 200 % font and RTL.
 2. **Closed testing:** required for personal developer accounts created after 13 Nov 2023, with **≥12 testers opted in for 14 consecutive days**. Turn on the pre-launch report and fix critical issues.
 3. **Production access:** apply after the closed test, then do a staged rollout of 10 % → 20 % → 50 % → 100 %.
