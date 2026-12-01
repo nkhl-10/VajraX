@@ -154,91 +154,157 @@ private fun WeekMatrix(
             )
         }
     ) {
-        Row(Modifier.fillMaxWidth().padding(start = VxSpace.lg, end = VxSpace.sm), verticalAlignment = Alignment.Top) {
-            Text(
-                state.trackerName.ifBlank { "Your habits" },
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(top = 6.dp, end = VxSpace.sm)
-            )
-            state.weekDays.forEach { d ->
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.width(40.dp).clip(VxShape.tile)
-                        .hapticClickable(kind = VxHaptic.Select) { onIntent(CalendarIntent.Select(d.date)) }
-                        .semantics { contentDescription = "${d.dayName} ${d.dayNumber}${if (d.isToday) ", today" else ""}" }
-                ) {
-                    Box(
-                        Modifier.size(32.dp).clip(CircleShape).background(if (d.isSelected) colors.primary else Color.Transparent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            stringResource(Res.string.calendar_value_fmt, d.dayNumber),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = when {
-                                d.isSelected -> colors.onPrimary
-                                d.isToday -> colors.primary
-                                else -> colors.onSurfaceVariant
-                            }
-                        )
+        // Every day and check-in cell is a full 48 dp touch target. Side by side (name, then the five
+        // days) only where that still leaves the habit name room; on narrower phones each habit's name
+        // sits above its row of days, which then share the full width.
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val wide = maxWidth >= WIDE_MATRIX_MIN_WIDTH
+            Column(Modifier.fillMaxWidth()) {
+                val title = state.trackerName.ifBlank { "Your habits" }
+                if (wide) {
+                    Row(Modifier.fillMaxWidth().padding(start = VxSpace.lg, end = VxSpace.sm), verticalAlignment = Alignment.Top) {
+                        MatrixTitle(title, Modifier.weight(1f).padding(top = 6.dp, end = VxSpace.sm))
+                        state.weekDays.forEach { d -> DayHeaderCell(d, onIntent, Modifier.width(DAY_COLUMN)) }
                     }
+                } else {
+                    MatrixTitle(title, Modifier.padding(horizontal = VxSpace.lg))
+                    Spacer(Modifier.height(VxSpace.sm))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = VxSpace.md)) {
+                        state.weekDays.forEach { d -> DayHeaderCell(d, onIntent, Modifier.weight(1f)) }
+                    }
+                }
+                Spacer(Modifier.height(VxSpace.md))
+                HorizontalDivider(Modifier.padding(horizontal = VxSpace.lg), color = colors.outlineVariant.copy(alpha = 0.7f))
+                if (state.rows.isEmpty()) {
                     Text(
-                        d.dayName,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = if (d.isSelected) FontWeight.Bold else FontWeight.Normal),
-                        color = if (d.isSelected) colors.primary else colors.onSurfaceVariant
+                        stringResource(Res.string.calendar_no_habits_in_this_range),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(VxSpace.lg)
                     )
+                }
+                state.rows.forEachIndexed { index, row ->
+                    MatrixRowView(row, wide, onIntent, onPastTap, onPastLongPress)
+                    if (index != state.rows.lastIndex) {
+                        HorizontalDivider(Modifier.padding(horizontal = VxSpace.lg), color = colors.outlineVariant.copy(alpha = 0.4f))
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(VxSpace.md))
-        HorizontalDivider(Modifier.padding(horizontal = VxSpace.lg), color = colors.outlineVariant.copy(alpha = 0.7f))
-        if (state.rows.isEmpty()) {
+    }
+}
+
+/** Width of one day column when the matrix is side by side: a full touch target. */
+private val DAY_COLUMN = 48.dp
+
+/** Card width from which five 48 dp days still leave the habit name about 120 dp. */
+private val WIDE_MATRIX_MIN_WIDTH = 424.dp
+
+@Composable
+private fun MatrixTitle(title: String, modifier: Modifier) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleMedium,
+        color = LuminaTheme.colors.onSurface,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun DayHeaderCell(d: DayHeader, onIntent: (CalendarIntent) -> Unit, modifier: Modifier) {
+    val colors = LuminaTheme.colors
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.heightIn(min = 48.dp).clip(VxShape.tile)
+            .hapticClickable(kind = VxHaptic.Select) { onIntent(CalendarIntent.Select(d.date)) }
+            .semantics { contentDescription = "${d.dayName} ${d.dayNumber}${if (d.isToday) ", today" else ""}" }
+    ) {
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(if (d.isSelected) colors.primary else Color.Transparent),
+            contentAlignment = Alignment.Center
+        ) {
             Text(
-                stringResource(Res.string.calendar_no_habits_in_this_range),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier.padding(VxSpace.lg)
+                stringResource(Res.string.calendar_value_fmt, d.dayNumber),
+                style = MaterialTheme.typography.labelLarge,
+                color = when {
+                    d.isSelected -> colors.onPrimary
+                    d.isToday -> colors.primary
+                    else -> colors.onSurfaceVariant
+                }
             )
         }
-        state.rows.forEachIndexed { index, row ->
-            MatrixRowView(row, onIntent, onPastTap, onPastLongPress)
-            if (index != state.rows.lastIndex) {
-                HorizontalDivider(Modifier.padding(horizontal = VxSpace.lg), color = colors.outlineVariant.copy(alpha = 0.4f))
-            }
-        }
+        Text(
+            d.dayName,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = if (d.isSelected) FontWeight.Bold else FontWeight.Normal),
+            color = if (d.isSelected) colors.primary else colors.onSurfaceVariant
+        )
     }
 }
 
 @Composable
 private fun MatrixRowView(
     row: MatrixRow,
+    wide: Boolean,
     onIntent: (CalendarIntent) -> Unit,
     onPastTap: () -> Unit,
     onPastLongPress: (MatrixCell, String) -> Unit
 ) {
     val colors = LuminaTheme.colors
-    Row(Modifier.fillMaxWidth().padding(start = VxSpace.md, end = VxSpace.sm, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconBadge(VxIcons.forKey(row.habit.icon), habitAccent(row.habit.color, colors.isDark), size = 36.dp, iconSize = 18.dp)
-        Spacer(Modifier.width(VxSpace.sm))
-        Column(Modifier.weight(1f)) {
-            Text(row.habit.title, style = MaterialTheme.typography.labelLarge, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(row.timeLabel, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal), color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        row.cells.forEach { cell ->
-            val label = "${row.habit.title}, ${Dates.shortLabel(cell.date)}"
-            when (cell.kind) {
-                CellKind.DONE_TODAY -> CheckCircle(CheckState.DONE, { cell.occurrenceId?.let { onIntent(CalendarIntent.ToggleToday(it)) } }, label, size = 24.dp, touchWidth = 40.dp)
-                CellKind.OPEN_TODAY -> CheckCircle(CheckState.OPEN, { cell.occurrenceId?.let { onIntent(CalendarIntent.ToggleToday(it)) } }, label, size = 24.dp, touchWidth = 40.dp)
-                CellKind.DONE_PAST -> CheckCircle(CheckState.DONE_MUTED, onPastTap, label, size = 24.dp, touchWidth = 40.dp, onLongClick = { onPastLongPress(cell, row.habit.title) })
-                CellKind.MISSED -> CheckCircle(CheckState.MISSED, onPastTap, "$label, not done", size = 24.dp, touchWidth = 40.dp, onLongClick = { onPastLongPress(cell, row.habit.title) })
-                CellKind.SKIPPED -> CheckCircle(CheckState.SKIPPED, null, "$label, skipped", size = 24.dp, touchWidth = 40.dp)
-                CellKind.FUTURE -> CheckCircle(CheckState.DISABLED, null, "$label, upcoming", size = 24.dp, touchWidth = 40.dp)
-                CellKind.REST -> Box(Modifier.width(40.dp).height(48.dp).semantics { contentDescription = "$label, rest day" }, contentAlignment = Alignment.Center) {
-                    Box(Modifier.width(8.dp).height(2.dp).clip(VxShape.pill).background(colors.outlineVariant))
-                }
+    val name = @Composable { modifier: Modifier ->
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(VxIcons.forKey(row.habit.icon), habitAccent(row.habit.color, colors.isDark), size = 36.dp, iconSize = 18.dp)
+            Spacer(Modifier.width(VxSpace.sm))
+            Column {
+                Text(row.habit.title, style = MaterialTheme.typography.labelLarge, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(row.timeLabel, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal), color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
+    }
+    if (wide) {
+        Row(Modifier.fillMaxWidth().padding(start = VxSpace.md, end = VxSpace.sm, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            name(Modifier.weight(1f))
+            row.cells.forEach { cell -> DayCell(row, cell, onIntent, onPastTap, onPastLongPress, Modifier.width(DAY_COLUMN)) }
+        }
+    } else {
+        Column(Modifier.fillMaxWidth().padding(start = VxSpace.md, end = VxSpace.md, top = VxSpace.sm)) {
+            name(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth()) {
+                row.cells.forEach { cell -> DayCell(row, cell, onIntent, onPastTap, onPastLongPress, Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** One habit on one day: a 48 dp tall cell, at least 48 dp wide. */
+@Composable
+private fun DayCell(
+    row: MatrixRow,
+    cell: MatrixCell,
+    onIntent: (CalendarIntent) -> Unit,
+    onPastTap: () -> Unit,
+    onPastLongPress: (MatrixCell, String) -> Unit,
+    modifier: Modifier
+) {
+    val label = "${row.habit.title}, ${Dates.shortLabel(cell.date)}"
+    val toggleToday: () -> Unit = { cell.occurrenceId?.let { onIntent(CalendarIntent.ToggleToday(it)) } }
+    val correct: () -> Unit = { onPastLongPress(cell, row.habit.title) }
+    val circle = @Composable { state: CheckState, onClick: (() -> Unit)?, text: String, onLong: (() -> Unit)? ->
+        CheckCircle(state, onClick, text, modifier, size = 24.dp, touchWidth = DAY_COLUMN, onLongClick = onLong)
+    }
+    when (cell.kind) {
+        CellKind.DONE_TODAY -> circle(CheckState.DONE, toggleToday, label, null)
+        CellKind.OPEN_TODAY -> circle(CheckState.OPEN, toggleToday, label, null)
+        CellKind.DONE_PAST -> circle(CheckState.DONE_MUTED, onPastTap, label, correct)
+        CellKind.MISSED -> circle(CheckState.MISSED, onPastTap, "$label, not done", correct)
+        CellKind.SKIPPED -> circle(CheckState.SKIPPED, null, "$label, skipped", null)
+        CellKind.FUTURE -> circle(CheckState.DISABLED, null, "$label, upcoming", null)
+        CellKind.REST -> Box(
+            modifier.width(DAY_COLUMN).height(48.dp).semantics { contentDescription = "$label, rest day" },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(Modifier.width(8.dp).height(2.dp).clip(VxShape.pill).background(LuminaTheme.colors.outlineVariant))
         }
     }
 }

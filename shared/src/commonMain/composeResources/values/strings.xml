@@ -249,8 +249,8 @@
     <string name="onboarding_real_progress">Real progress</string>
     <string name="onboarding_one_tap_check_ins">One-tap check-ins</string>
     <string name="onboarding_ready_made_templates">Ready-made templates</string>
-    <string name="onboarding_small_steps_every_day">Small steps, every day.</string>
-    <string name="onboarding_choose_the_life_you_want">Choose the life you want to build.</string>
+    <string name="onboarding_small_steps_every_day">Pick a ready-made routine, check in with one tap and watch your progress grow.</string>
+    <string name="onboarding_choose_the_life_you_want">Build daily habits that stick.</string>
     <string name="templates_switch">Switch</string>
     <string name="templates_current_routine_is_archived_from">Current routine is archived from today. History stays.</string>
     <string name="templates_switch_routine">Switch routine?</string>
