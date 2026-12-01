@@ -140,28 +140,17 @@ bash ./gradlew :shared:testDebugUnitTest :androidApp:lintDebug :androidApp:bundl
 
 ## 5. Main store listing
 
-**Short description** (70/80):
-`Offline habit & routine tracker with focus timer, reports and widgets.`
+The listing is kept in `androidApp/src/main/play/` (Gradle Play Publisher layout); paste from there into Play Console, or upload it with the plugin later.
 
-**Full description:**
-```text
-VAJRAX is a calm habit and routine companion for steady daily progress.
+| Field | File | Limit |
+|---|---|---|
+| App name | `listings/en-US/title.txt` ("VAJRAX: Habits & Routines") | 30 |
+| Short description | `listings/en-US/short-description.txt` | 80 |
+| Full description | `listings/en-US/full-description.txt` | 4000 |
+| Release notes 1.0 | `release-notes/en-US/default.txt` | 500 |
+| Contact e-mail | `contact-email.txt` | |
 
-• Today dashboard & rotary dial: check in on habits in seconds.
-• Flexible check-ins: daily completions, counts, timed focus sessions and custom values.
-• Home-screen widgets: log progress or see what's next with the "Now" and "Today" widgets.
-• Reports, streaks & reflections: weekly and monthly trends, goals and written reflections.
-• Templates & routines: start from a featured routine or build your own schedule.
-• Works offline: your habits and check-ins are stored on your device. Export a JSON copy anytime.
-
-VAJRAX is free and supported by ads. You can watch an optional short video for an ad-free day.
-```
-Do not use "private", "no tracking" or "distraction-free". Do not mention accounts, sync, the web app or AI until they ship.
-
-**Release notes, 1.0 (en-US):**
-```text
-First release of VAJRAX: habit routines with check-ins, focus timer, streaks, weekly and monthly reports, reflections, reminders and home-screen widgets. Works offline.
-```
+Every claim in the description matches a feature in the 1.0 Android app. Do not add "private", "no tracking", "distraction-free", accounts, sync, the web app or AI.
 
 ---
 
@@ -169,12 +158,12 @@ First release of VAJRAX: habit routines with check-ins, focus timer, streaks, we
 
 | Asset | Spec | Status |
 |---|---|---|
-| App icon | 512×512 PNG, 32-bit, opaque | Ready: `androidApp/src/androidMain/ic_launcher-playstore.png` (verified 512×512, no transparency) |
-| Feature graphic | 1024×500 PNG/JPEG, no device frames, little text | **Missing** |
-| Phone screenshots | 2–8, 9:16, 320–3840 px, from the release build, banner visible as shipped | **Missing** |
-| 7" and 10" tablet screenshots | Recommended, not needed to publish (large-screen listing and promotion) | Missing |
+| App icon | 512×512 PNG, 32-bit | Ready: `play/listings/en-US/graphics/icon/1.png` |
+| Feature graphic | 1024×500 | Ready: `play/listings/en-US/graphics/feature-graphic/1.png` (brand gradient, real Today cards) |
+| Phone screenshots | 2–8, at most 2:1 | Ready: 8 × 1080×2160 in `play/listings/en-US/graphics/phone-screenshots/`: Today, dial, check-in sheet, calendar week, month, report, Discover, themed plans |
+| Tablet screenshots | Recommended, not required | Not made |
 
-Suggested screenshot set: Today (list) with banner, Today (dial), Calendar, Report, Discover templates, Widgets on a home screen.
+Screenshots come from the debug build on the emulator with two weeks of demo data (`tools/device-test/store_screens.py`): clean status bar, airplane mode so no test-ad label shows. The listing says the app is supported by ads.
 
 ---
 
