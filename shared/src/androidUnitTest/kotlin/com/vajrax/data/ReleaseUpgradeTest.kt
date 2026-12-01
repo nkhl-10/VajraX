@@ -114,7 +114,7 @@ class ReleaseUpgradeTest {
     /** A copy of the frozen 1.0 database. */
     private fun releaseOneDatabase(): File {
         val file = File.createTempFile("vx-release-1_0", ".db").apply { deleteOnExit() }
-        val script = javaClass.classLoader!!.getResource(FIXTURE)!!.readText()
+        val script = javaClass.classLoader!!.getResource(FIXTURE)!!.readText().replace("\r\n", "\n")
         connect(file).use { c ->
             c.createStatement().use { st ->
                 script.split("\n-- @@\n")
