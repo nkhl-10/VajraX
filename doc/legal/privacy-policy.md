@@ -55,7 +55,7 @@ We do not sell your data or share it with anyone else, and the app has no other 
 
 ## Your choices and rights
 
-- Ads: change your consent in Profile › Ad privacy options, and reset or delete your advertising ID in your phone's settings
+- Ads: where the law requires a choice, change your consent in Profile › Ad privacy options; on any phone, reset or delete your advertising ID in your phone's settings
 - Crash reports: turn them off in Profile › Crash reports
 - Your habit data: Profile › Export my data saves a full copy as a JSON file, and Profile › Delete all data erases it
 - Depending on where you live (for example the EU or UK GDPR, India's Digital Personal Data Protection Act or California's CCPA), you may also have the right to access, correct, delete or object to the use of your data. Contact us and we will reply within 30 days
@@ -85,7 +85,7 @@ Your data on the phone is protected by Android's app sandbox. Crash reports, fee
 
 ## Accounts
 
-The Android app has no accounts and does not back up or sync your habits to our servers. If we add optional backup and sync, we will update this policy before it is available.
+The Android app has no accounts. Your habits are never sent to our servers.
 
 ## Children
 

@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vajrax.domain.template.DefaultTemplate
+import com.vajrax.platform.ExportResult
 import com.vajrax.platform.LocalPlatformActions
 import com.vajrax.resources.*
 import com.vajrax.ui.designsystem.*
@@ -58,6 +59,7 @@ fun ProfileScreen(
 ) {
     val colors = LuminaTheme.colors
     val snackbar = LocalVxSnackbar.current
+    val adPrivacyUnavailable = stringResource(Res.string.profile_ad_privacy_unavailable)
     val platform = LocalPlatformActions.current
     val scope = rememberCoroutineScope()
     var editProfile by remember { mutableStateOf(false) }
@@ -79,9 +81,17 @@ fun ProfileScreen(
         effects.collect { e ->
             when (e) {
                 is ProfileEffect.ShowMessage -> scope.launch { snackbar.showSnackbar(e.message) }
-                is ProfileEffect.ExportReady -> platform.exportFile(e.fileName, e.json) { ok ->
+                is ProfileEffect.ExportReady -> platform.exportFile(e.fileName, e.json) { result ->
                     scope.launch {
-                        snackbar.showSnackbar(if (ok) getString(Res.string.profile_export_saved_it_includes_your) else getString(Res.string.profile_export_cancelled))
+                        snackbar.showSnackbar(
+                            getString(
+                                when (result) {
+                                    ExportResult.SAVED -> Res.string.profile_export_saved_it_includes_your
+                                    ExportResult.CANCELLED -> Res.string.profile_export_cancelled
+                                    ExportResult.FAILED -> Res.string.profile_export_failed
+                                }
+                            )
+                        )
                     }
                 }
                 ProfileEffect.DataWiped -> onDataWiped()
@@ -251,7 +261,11 @@ fun ProfileScreen(
             if (platform.adPrivacyOptionsRequired) {
                 ListRow(
                     stringResource(Res.string.profile_ad_privacy_options),
-                    onClick = platform::showAdPrivacyOptions,
+                    onClick = {
+                        platform.showAdPrivacyOptions {
+                            scope.launch { snackbar.showSnackbar(adPrivacyUnavailable) }
+                        }
+                    },
                     icon = VxIcons.Lock
                 )
                 RowDivider()
@@ -267,6 +281,10 @@ fun ProfileScreen(
         VxCard(contentPadding = PaddingValues(vertical = VxSpace.xs)) {
             if (platform.supportsFeedback) {
                 ListRow(stringResource(Res.string.profile_send_feedback), onClick = { feedbackOpen = true }, icon = VxIcons.Pen)
+                RowDivider()
+            }
+            if (platform.supportsStoreRating) {
+                ListRow(stringResource(Res.string.profile_rate_app), onClick = platform::openStoreListing, icon = VxIcons.Star)
                 RowDivider()
             }
             ListRow(LegalDoc.PRIVACY.title, onClick = { onOpenLegal(LegalDoc.PRIVACY) }, icon = VxIcons.Shield)

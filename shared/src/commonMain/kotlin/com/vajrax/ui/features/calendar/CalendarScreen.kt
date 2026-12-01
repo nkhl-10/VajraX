@@ -158,10 +158,15 @@ private fun WeekMatrix(
         // days) only where that still leaves the habit name room; on narrower phones each habit's name
         // sits above its row of days, which then share the full width.
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val wide = maxWidth >= WIDE_MATRIX_MIN_WIDTH
+            val layout = when {
+                maxWidth >= WIDE_MATRIX_MIN_WIDTH -> MatrixLayout.WIDE
+                maxWidth >= COMPACT_MATRIX_MIN_WIDTH -> MatrixLayout.COMPACT
+                else -> MatrixLayout.STACKED
+            }
+            val sideBySide = layout != MatrixLayout.STACKED
             Column(Modifier.fillMaxWidth()) {
                 val title = state.trackerName.ifBlank { "Your habits" }
-                if (wide) {
+                if (sideBySide) {
                     Row(Modifier.fillMaxWidth().padding(start = VxSpace.lg, end = VxSpace.sm), verticalAlignment = Alignment.Top) {
                         MatrixTitle(title, Modifier.weight(1f).padding(top = 6.dp, end = VxSpace.sm))
                         state.weekDays.forEach { d -> DayHeaderCell(d, onIntent, Modifier.width(DAY_COLUMN)) }
@@ -184,7 +189,7 @@ private fun WeekMatrix(
                     )
                 }
                 state.rows.forEachIndexed { index, row ->
-                    MatrixRowView(row, wide, onIntent, onPastTap, onPastLongPress)
+                    MatrixRowView(row, layout, onIntent, onPastTap, onPastLongPress)
                     if (index != state.rows.lastIndex) {
                         HorizontalDivider(Modifier.padding(horizontal = VxSpace.lg), color = colors.outlineVariant.copy(alpha = 0.4f))
                     }
@@ -197,8 +202,17 @@ private fun WeekMatrix(
 /** Width of one day column when the matrix is side by side: a full touch target. */
 private val DAY_COLUMN = 48.dp
 
-/** Card width from which five 48 dp days still leave the habit name about 120 dp. */
+/** Card width from which five 48 dp days still leave the habit name (with its icon) about 120 dp. */
 private val WIDE_MATRIX_MIN_WIDTH = 424.dp
+
+/** Card width from which, without the icon and with two-line names, the name still gets about 96 dp. */
+private val COMPACT_MATRIX_MIN_WIDTH = 356.dp
+
+/**
+ * WIDE: icon, name, five 48 dp days. COMPACT (most 390–455 dp phones): the same row without the
+ * icon, names on up to two lines. STACKED (narrower phones): the name above a full-width row of days.
+ */
+private enum class MatrixLayout { WIDE, COMPACT, STACKED }
 
 @Composable
 private fun MatrixTitle(title: String, modifier: Modifier) {
@@ -246,23 +260,32 @@ private fun DayHeaderCell(d: DayHeader, onIntent: (CalendarIntent) -> Unit, modi
 @Composable
 private fun MatrixRowView(
     row: MatrixRow,
-    wide: Boolean,
+    layout: MatrixLayout,
     onIntent: (CalendarIntent) -> Unit,
     onPastTap: () -> Unit,
     onPastLongPress: (MatrixCell, String) -> Unit
 ) {
     val colors = LuminaTheme.colors
+    val compact = layout == MatrixLayout.COMPACT
     val name = @Composable { modifier: Modifier ->
         Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(VxIcons.forKey(row.habit.icon), habitAccent(row.habit.color, colors.isDark), size = 36.dp, iconSize = 18.dp)
-            Spacer(Modifier.width(VxSpace.sm))
+            if (!compact) {
+                IconBadge(VxIcons.forKey(row.habit.icon), habitAccent(row.habit.color, colors.isDark), size = 36.dp, iconSize = 18.dp)
+                Spacer(Modifier.width(VxSpace.sm))
+            }
             Column {
-                Text(row.habit.title, style = MaterialTheme.typography.labelLarge, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    row.habit.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSurface,
+                    maxLines = if (compact) 2 else 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Text(row.timeLabel, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Normal), color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
-    if (wide) {
+    if (layout != MatrixLayout.STACKED) {
         Row(Modifier.fillMaxWidth().padding(start = VxSpace.md, end = VxSpace.sm, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             name(Modifier.weight(1f))
             row.cells.forEach { cell -> DayCell(row, cell, onIntent, onPastTap, onPastLongPress, Modifier.width(DAY_COLUMN)) }

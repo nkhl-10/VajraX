@@ -27,6 +27,7 @@ kotlin {
             implementation(libs.glance.appwidget)
             implementation(libs.work.runtime)
             implementation(libs.play.services.ads)
+            implementation(libs.play.review)
             implementation(project.dependencies.platform(libs.firebase.bom))
             implementation(libs.firebase.crashlytics)
             implementation(libs.firebase.firestore)
@@ -101,8 +102,9 @@ android {
 
     buildTypes {
         debug {
-            // Debug talks to the development server on the box unless local.properties says otherwise.
-            buildConfigField("String", "API_BASE_URL", "\"${localSetting("vajrax.api.url").ifEmpty { "http://192.168.203.180:8080" }}\"")
+            // Offline like release 1.0 (no account or sync UI) unless local.properties sets vajrax.api.url
+            // for 2.0 development against a server.
+            buildConfigField("String", "API_BASE_URL", "\"${localSetting("vajrax.api.url")}\"")
             // Always use Google test ad unit IDs in debug builds to stay policy-safe.
             buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
             buildConfigField("String", "ADMOB_REWARDED_ID", "\"ca-app-pub-3940256099942544/5224354917\"")

@@ -69,9 +69,12 @@ object AdsGate {
     }
 
     /** Re-opens the consent form so the user can change their choice (Profile › Ad privacy options). */
-    fun showPrivacyOptions(activity: Activity) {
+    fun showPrivacyOptions(activity: Activity, onError: () -> Unit = {}) {
         UserMessagingPlatform.showPrivacyOptionsForm(activity) { formError ->
-            if (formError != null) VxLog.w("Ads", "Privacy options not shown: ${formError.message}")
+            if (formError != null) {
+                VxLog.w("Ads", "Privacy options not shown: ${formError.message}")
+                onError()
+            }
             refresh(activity)
         }
     }

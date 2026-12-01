@@ -285,7 +285,7 @@
     <string name="builder_preview">PREVIEW</string>
     <string name="builder_save_template">Save template</string>
     <string name="builder_save_draft">Save draft</string>
-    <string name="builder_see_how_this_will_feel">See how this will feel before you publish.</string>
+    <string name="builder_see_how_this_will_feel">See how it looks before you save it. Templates stay on this phone, in Discover › Mine.</string>
     <string name="builder_preview_your_template">Preview your template</string>
     <string name="builder_add_a_habit">Add a habit</string>
     <string name="builder_shape_the_next_step">Shape the next step</string>
@@ -470,6 +470,10 @@
     <string name="today_reward_body">Watch one short ad to hide ads for 24 hours</string>
     <string name="today_reward_earned">No ads for the next 24 hours. Thanks for watching!</string>
     <string name="today_reward_loading">The ad isn't ready yet. Try again in a moment.</string>
+    <string name="profile_rate_app">Rate VAJRAX on Google Play</string>
+    <string name="profile_export_failed">Couldn't save the export. Try another location.</string>
+    <string name="profile_ad_privacy_unavailable">Couldn't open ad privacy options. Connect to the internet and try again.</string>
+    <string name="profile_draft_saved">Draft saved. Find it in Profile › My templates.</string>
     <string name="profile_send_feedback">Send feedback</string>
     <string name="profile_crash_reports">Crash reports</string>
     <string name="profile_crash_reports_subtitle">Send crash details to Google Firebase so bugs get fixed. Never your habits.</string>

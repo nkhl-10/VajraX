@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
  */
 interface PlatformActions {
     /** Lets the user pick where to save [content]; never uploads anywhere. */
-    fun exportFile(fileName: String, content: String, onResult: (Boolean) -> Unit)
+    fun exportFile(fileName: String, content: String, onResult: (ExportResult) -> Unit)
     fun notificationsPermitted(): Boolean
     fun requestNotificationPermission(onResult: (Boolean) -> Unit)
     /** Status / navigation bar icon contrast for the in-app theme. */
@@ -76,16 +76,29 @@ interface PlatformActions {
      * reopen the ad consent form; Profile then shows "Ad privacy options". Read in composition.
      */
     val adPrivacyOptionsRequired: Boolean get() = false
-    fun showAdPrivacyOptions() {}
+    fun showAdPrivacyOptions(onError: () -> Unit = {}) {}
+
+    /** The app has a store page (Android: Google Play), so Profile › About shows "Rate VAJRAX". */
+    val supportsStoreRating: Boolean get() = false
+    fun openStoreListing() {}
+
+    /**
+     * The user just finished every habit for the day. The platform may ask for a store review here,
+     * rarely (Android: Google Play in-app review, with its own limits on top of ours).
+     */
+    fun onGoodMoment() {}
 }
 
 /** See [PlatformActions.openHabitRequest]. */
 const val SHOW_HABIT_PREFIX = "show:"
 
+enum class ExportResult { SAVED, CANCELLED, FAILED }
+
 private val NoOpenRequest: StateFlow<String?> = MutableStateFlow(null)
 
 object NoopPlatformActions : PlatformActions {
-    override fun exportFile(fileName: String, content: String, onResult: (Boolean) -> Unit) = onResult(false)
+    override fun exportFile(fileName: String, content: String, onResult: (ExportResult) -> Unit) =
+        onResult(ExportResult.CANCELLED)
     override fun notificationsPermitted(): Boolean = false
     override fun requestNotificationPermission(onResult: (Boolean) -> Unit) = onResult(false)
     override val appVersion: String = "1.0"

@@ -1,5 +1,7 @@
 package com.vajrax.ui.features.legal
 
+import com.vajrax.platform.isWebPlatform
+
 /**
  * In-app legal documents, bundled so they can be read offline. The privacy policy and terms are
  * generated from the Markdown files in doc/legal, which the website also publishes (LegalTextsMatchPublicCopiesTest
@@ -120,8 +122,8 @@ object LegalTexts {
             "Your choices and rights",
             emptyList(),
             listOf(
-                "Ads: change your consent in Profile › Ad privacy options, and reset or delete your advertising ID in " +
-                    "your phone's settings",
+                "Ads: where the law requires a choice, change your consent in Profile › Ad privacy options; on any " +
+                    "phone, reset or delete your advertising ID in your phone's settings",
                 "Crash reports: turn them off in Profile › Crash reports",
                 "Your habit data: Profile › Export my data saves a full copy as a JSON file, and Profile › Delete all " +
                     "data erases it",
@@ -173,8 +175,7 @@ object LegalTexts {
         LegalSection(
             "Accounts",
             listOf(
-                "The Android app has no accounts and does not back up or sync your habits to our servers. If we add " +
-                    "optional backup and sync, we will update this policy before it is available."
+                "The Android app has no accounts. Your habits are never sent to our servers."
             )
         ),
         LegalSection(
@@ -226,8 +227,7 @@ object LegalTexts {
         LegalSection(
             "Accounts",
             listOf(
-                "The Android app has no accounts and does not back up or sync your habits to our servers. If we add " +
-                    "optional backup and sync, we will update these terms before it is available."
+                "The Android app has no accounts. Your habits are never sent to our servers."
             )
         ),
         LegalSection(
@@ -316,25 +316,34 @@ object LegalTexts {
                     "the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0) and are " +
                     "distributed on an \"AS IS\" basis, without warranties or conditions of any kind."
             ),
-            listOf(
-                "Kotlin, kotlinx.coroutines, kotlinx-datetime, kotlinx.serialization · JetBrains s.r.o. · $APACHE",
-                "Compose Multiplatform, Navigation · JetBrains s.r.o. and The Android Open Source Project · $APACHE",
-                "AndroidX Activity, Core, Fragment, Lifecycle, Glance, WorkManager · The Android Open Source " +
-                    "Project · $APACHE",
-                "Firebase Crashlytics, Cloud Firestore · Google LLC · $APACHE",
-                "Koin · Kotzilla and Koin contributors · $APACHE",
-                "SQLDelight · Square, Inc. · $APACHE",
-                "Ktor · JetBrains s.r.o. · $APACHE",
-                "OkHttp, Okio · Square, Inc. · $APACHE",
-                "Web app: sql.js · sql.js contributors · MIT License; js-joda · js-joda contributors · BSD 3-Clause License"
-            )
+            buildList {
+                addAll(
+                    listOf(
+                        "Kotlin, kotlinx.coroutines, kotlinx-datetime, kotlinx.serialization · JetBrains s.r.o. · $APACHE",
+                        "Compose Multiplatform, Navigation · JetBrains s.r.o. and The Android Open Source Project · $APACHE",
+                        "AndroidX Activity, Core, Fragment, Lifecycle, Glance, WorkManager · The Android Open Source " +
+                            "Project · $APACHE",
+                        "Firebase Crashlytics, Cloud Firestore · Google LLC · $APACHE",
+                        "Koin · Kotzilla and Koin contributors · $APACHE",
+                        "SQLDelight · Square, Inc. · $APACHE",
+                        "Ktor · JetBrains s.r.o. · $APACHE",
+                        "OkHttp, Okio · Square, Inc. · $APACHE"
+                    )
+                )
+                // The web app's own libraries are listed only there.
+                if (isWebPlatform) {
+                    add("Web app: sql.js · sql.js contributors · MIT License; js-joda · js-joda contributors · BSD 3-Clause License")
+                }
+            }
         ),
         LegalSection(
             "Google Play services",
             listOf(
                 "Google Mobile Ads SDK and the User Messaging Platform (ads and the ad consent form) · Google LLC · " +
                     "Android Software Development Kit License (https://developer.android.com/studio/terms) and the " +
-                    "Google Mobile Ads SDK terms (https://developers.google.com/admob/terms)."
+                    "Google Mobile Ads SDK terms (https://developers.google.com/admob/terms).",
+                "Google Play In-App Review library (the rating prompt) · Google LLC · Play Core Software " +
+                    "Development Kit Terms of Service (https://developer.android.com/guide/playcore/license)."
             )
         ),
         LegalSection(

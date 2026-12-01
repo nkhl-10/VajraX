@@ -97,6 +97,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import org.koin.core.parameter.parametersOf
@@ -276,6 +277,7 @@ fun MainNavigation(appViewModel: AppViewModel) {
         onPauseOrDispose { }
     }
     val uiScope = rememberCoroutineScope()
+    val draftSavedMessage = stringResource(Res.string.profile_draft_saved)
     val reminderAccess = ReminderAccess(
         on = remindersSetting && notificationsAllowed,
         turnOn = {
@@ -473,7 +475,11 @@ fun MainNavigation(appViewModel: AppViewModel) {
                         onBack = { navController.popBackStack() },
                         onSaved = { id, published ->
                             navController.popBackStack()
-                            if (published) navController.navigate(TemplateRoute(id))
+                            if (published) {
+                                navController.navigate(TemplateRoute(id))
+                            } else {
+                                uiScope.launch { snackbarHost.showSnackbar(draftSavedMessage) }
+                            }
                         }
                     )
                 }

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vajrax.domain.habit.CheckInAction
+import com.vajrax.platform.LocalPlatformActions
 import com.vajrax.platform.SHOW_HABIT_PREFIX
 import com.vajrax.resources.*
 import com.vajrax.ui.ads.AdBanner
@@ -133,6 +134,21 @@ fun TodayScreen(
             onIntent(TodayIntent.StartTimer(item.id))
         } else {
             sheetFor = item.id
+        }
+    }
+
+    // The day turning complete while the user is here (not opening the app on a finished day) is
+    // the one moment the app may ask for a store review.
+    val platform = LocalPlatformActions.current
+    val dayDone = state.dayWrap?.allDone == true
+    var sawOpenDay by remember { mutableStateOf(false) }
+    LaunchedEffect(dayDone, state.isLoading) {
+        if (state.isLoading) return@LaunchedEffect
+        if (!dayDone) {
+            sawOpenDay = true
+        } else if (sawOpenDay) {
+            sawOpenDay = false
+            platform.onGoodMoment()
         }
     }
 

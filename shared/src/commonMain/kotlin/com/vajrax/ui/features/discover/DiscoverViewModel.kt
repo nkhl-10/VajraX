@@ -27,8 +27,8 @@ class DiscoverViewModel(
                             community = system.filter { it.isCommunity },
                             mine = published.filter { it.isCustom },
                             activeTemplateId = tracker?.templateId,
-                            categories = TemplateCatalog.categories.filter { c -> published.any { it.category == c } } +
-                                published.map { it.category }.filter { it !in TemplateCatalog.categories }.distinct()
+                            // Only categories the Templates tab can show (custom templates live in Mine).
+                            categories = TemplateCatalog.categories.filter { c -> system.any { it.category == c } }
                         )
                     }
                 }

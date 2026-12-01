@@ -21,9 +21,9 @@
     <string name="widget_label_next">Next</string>
     <string name="widget_count">%1$d of %2$d</string>
     <string name="widget_empty_choose_title">Choose a routine</string>
-    <string name="widget_empty_choose_body">Tap to pick a template</string>
+    <string name="widget_empty_choose_body">Open VAJRAX to pick a routine</string>
     <string name="widget_empty_later_title">Starts tomorrow</string>
-    <string name="widget_empty_later_body">Tap to start today instead</string>
+    <string name="widget_empty_later_body">Open VAJRAX to start today</string>
     <string name="widget_empty_rest_title">Rest day</string>
     <string name="widget_empty_rest_body">Nothing scheduled today</string>
     <string name="widget_empty_complete_title">Day complete</string>

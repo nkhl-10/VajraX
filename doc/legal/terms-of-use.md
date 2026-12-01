@@ -18,7 +18,7 @@ Your data belongs to you. It stays on your device, so we cannot restore it if it
 
 ## Accounts
 
-The Android app has no accounts and does not back up or sync your habits to our servers. If we add optional backup and sync, we will update these terms before it is available.
+The Android app has no accounts. Your habits are never sent to our servers.
 
 ## Fair use
 

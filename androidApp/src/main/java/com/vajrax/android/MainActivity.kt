@@ -18,10 +18,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import com.vajrax.android.privacy.CrashReporting
 import com.vajrax.android.reminders.ReminderReceiver
+import com.vajrax.android.review.ReviewPrompt
 import com.vajrax.android.widget.NowWidgetReceiver
 import com.vajrax.android.widget.TodayWidgetReceiver
 import com.vajrax.app.VajraApp
 import com.vajrax.core.time.TimeFormat
+import com.vajrax.platform.ExportResult
 import com.vajrax.platform.PlatformActions
 import com.vajrax.platform.SHOW_HABIT_PREFIX
 import com.vajrax.ui.ads.AdsGate
@@ -29,7 +31,7 @@ import com.vajrax.ui.ads.AdsGate
 class MainActivity : ComponentActivity() {
 
     private var pendingExport: String? = null
-    private var exportCallback: ((Boolean) -> Unit)? = null
+    private var exportCallback: ((ExportResult) -> Unit)? = null
     private var permissionCallback: ((Boolean) -> Unit)? = null
     private var barsDark: Boolean? = null
     private val tilt = com.vajrax.platform.DeviceTilt()
@@ -38,13 +40,15 @@ class MainActivity : ComponentActivity() {
 
     private val createDocument = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         val content = pendingExport
-        val ok = if (uri != null && content != null) {
+        val result = when {
+            uri == null || content == null -> ExportResult.CANCELLED
             runCatching {
                 contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) } != null
-            }.getOrDefault(false)
-        } else false
+            }.getOrDefault(false) -> ExportResult.SAVED
+            else -> ExportResult.FAILED
+        }
         pendingExport = null
-        exportCallback?.invoke(ok)
+        exportCallback?.invoke(result)
         exportCallback = null
     }
 
@@ -54,23 +58,26 @@ class MainActivity : ComponentActivity() {
     }
 
     private val platform = object : PlatformActions {
-        override fun exportFile(fileName: String, content: String, onResult: (Boolean) -> Unit) {
+        override fun exportFile(fileName: String, content: String, onResult: (ExportResult) -> Unit) {
             pendingExport = content
             exportCallback = onResult
             createDocument.launch(fileName)
         }
 
-        override fun notificationsPermitted(): Boolean =
-            Build.VERSION.SDK_INT < 33 ||
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        override fun notificationsPermitted(): Boolean = ReminderReceiver.canNotify(this@MainActivity)
 
         override fun requestNotificationPermission(onResult: (Boolean) -> Unit) {
-            if (notificationsPermitted()) {
-                onResult(true)
-                return
+            val permissionGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            when {
+                notificationsPermitted() -> onResult(true)
+                // Allowed but switched off in system settings: only Settings can turn them back on.
+                permissionGranted -> onResult(false)
+                else -> {
+                    permissionCallback = onResult
+                    requestPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
-            permissionCallback = onResult
-            requestPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
         override fun setSystemBarsDark(dark: Boolean) {
@@ -130,6 +137,17 @@ class MainActivity : ComponentActivity() {
                 onResult(false, "You can submit your next feedback after 24 hours.")
                 return
             }
+            if (!isOnline()) {
+                onResult(false, "You're offline. Connect to the internet and try again.")
+                return
+            }
+            // Firestore finishes an add() only when the server confirms it; never leave the form waiting.
+            val answered = java.util.concurrent.atomic.AtomicBoolean(false)
+            val answer: (Boolean, String?) -> Unit = { ok, error -> if (answered.compareAndSet(false, true)) onResult(ok, error) }
+            android.os.Handler(mainLooper).postDelayed(
+                { answer(false, "Couldn't send feedback. Check your connection and try again.") },
+                FEEDBACK_TIMEOUT_MS
+            )
             val payload = hashMapOf(
                 "email" to email.trim(),
                 "description" to description.trim(),
@@ -146,11 +164,11 @@ class MainActivity : ComponentActivity() {
                         .edit()
                         .putLong(KEY_LAST_FEEDBACK_AT, System.currentTimeMillis())
                         .apply()
-                    onResult(true, null)
+                    answer(true, null)
                 }
                 .addOnFailureListener { error ->
                     com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(error)
-                    onResult(false, error.localizedMessage ?: "Failed to send feedback")
+                    answer(false, "Couldn't send feedback. Check your connection and try again.")
                 }
         }
 
@@ -164,7 +182,13 @@ class MainActivity : ComponentActivity() {
 
         override val adPrivacyOptionsRequired: Boolean get() = AdsGate.privacyOptionsRequired
 
-        override fun showAdPrivacyOptions() = AdsGate.showPrivacyOptions(this@MainActivity)
+        override fun showAdPrivacyOptions(onError: () -> Unit) = AdsGate.showPrivacyOptions(this@MainActivity, onError)
+
+        override val supportsStoreRating: Boolean = true
+
+        override fun openStoreListing() = ReviewPrompt.openStoreListing(this@MainActivity)
+
+        override fun onGoodMoment() = ReviewPrompt.onGoodMoment(this@MainActivity)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -226,10 +250,17 @@ class MainActivity : ComponentActivity() {
         intent.action = Intent.ACTION_MAIN
     }
 
+    private fun isOnline(): Boolean {
+        val cm = getSystemService(android.net.ConnectivityManager::class.java) ?: return false
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+
     companion object {
         private const val FEEDBACK_PREFS = "vajrax_feedback_prefs"
         private const val KEY_LAST_FEEDBACK_AT = "last_submitted_at_ms"
         private const val FEEDBACK_COOLDOWN_MS = 24L * 60L * 60L * 1000L
+        private const val FEEDBACK_TIMEOUT_MS = 15_000L
         const val ACTION_ADD_WIDGET_TODAY = "com.vajrax.android.action.ADD_WIDGET_TODAY"
         const val ACTION_ADD_WIDGET_NOW = "com.vajrax.android.action.ADD_WIDGET_NOW"
         /** Widget "Start" / "Log": open Home on this occurrence (timer or value entry). */

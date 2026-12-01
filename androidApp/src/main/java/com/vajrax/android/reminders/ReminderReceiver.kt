@@ -130,8 +130,7 @@ class ReminderReceiver : BroadcastReceiver() {
         context.getSystemService(NotificationManager::class.java)?.notify(TAG_TEST, NOTIFICATION_ID, notification)
     }
 
-    private fun permitted(context: Context) = Build.VERSION.SDK_INT < 33 ||
-        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    private fun permitted(context: Context) = canNotify(context)
 
     /**
      * [showDone] only when the notification names the habit: with hidden names a "Done" button would
@@ -191,6 +190,22 @@ class ReminderReceiver : BroadcastReceiver() {
         const val EXTRA_HABIT_ID = "habit_id"
         const val EXTRA_OCCURRENCE_ID = "occurrence_id"
         const val CHANNEL_ID = "habit_reminders"
+
+        /**
+         * Reminders can actually appear: the permission (Android 13+), notifications not blocked for
+         * the app in system settings, and the reminders channel not turned off.
+         */
+        fun canNotify(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                return false
+            }
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+            if (!manager.areNotificationsEnabled()) return false
+            val channel = manager.getNotificationChannel(CHANNEL_ID)
+            return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
+        }
 
         fun ensureChannel(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
