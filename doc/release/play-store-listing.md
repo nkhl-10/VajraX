@@ -161,10 +161,10 @@ Every claim in the description matches a feature in the 1.0 Android app. Do not 
 | App icon | 512×512 PNG, 32-bit | Ready: `play/listings/en-US/graphics/icon/1.png` |
 | Feature graphic | 1024×500 | Ready: `play/listings/en-US/graphics/feature-graphic/1.png` (brand gradient, real Today cards) |
 | Phone screenshots | 2–8; 9:16 at 1080×1920 or more to be eligible for Play recommendations | Ready: 8 × 1080×1920 (9:16, 24-bit PNG) in `play/listings/en-US/graphics/phone-screenshots/`: Today, dial, check-in sheet, calendar week, month, report, Discover, themed plans |
-| 7-inch tablet screenshots | Not required; at least 4 (1080–7680 px, 9:16 or 16:9) to show on large-screen devices | Ready: the same 8 screens, 1080×1920 at 617 dp wide, in `tablet-screenshots/` |
-| 10-inch tablet screenshots | Same as 7-inch | Ready: the same 8 screens, 1440×2560 at 720 dp wide, in `large-tablet-screenshots/` |
+| 7-inch tablet screenshots | Not required; at least 4 (1080–7680 px, 9:16 or 16:9) to show on large-screen devices | Ready: the same 8 screens, 1080×1920 portrait at 617 dp wide (navigation rail, one column), in `tablet-screenshots/` |
+| 10-inch tablet screenshots | Same as 7-inch | Ready: the same 8 screens, 2560×1440 landscape (16:9) at 1280×720 dp (two-pane Today, month and day side by side, two-column Report, three-column Discover), in `large-tablet-screenshots/` |
 
-Screenshots come from the debug build on the emulator with two weeks of demo data (`tools/device-test/store_screens.py`, `WxH [density]` per device type): clean status bar (demo mode, Wi-Fi shown as connected), airplane mode so no test-ad label shows. The debug build shows the same screens as release (no account UI in either). The listing says the app is supported by ads. The tablet shots show the phone layout stretched to the tablet width: that is what 1.0 shows on a tablet (Play requires screenshots to show the real app); a tablet layout is a later item.
+Screenshots come from the debug build on the emulator with two weeks of demo data (`tools/device-test/store_screens.py`, `WxH [density]` per device type): clean status bar (demo mode, Wi-Fi shown as connected), airplane mode so no test-ad label shows. The debug build shows the same screens as release (no account UI in either). The listing says the app is supported by ads. The tablet shots show the app's own tablet layout (windows 600 dp and wider): a navigation rail instead of the bottom bar, readable 640 dp columns, and side-by-side panes in wide landscape windows.
 
 Screenshot alt text (Play Console › Store listing, ≤ 140 characters each; the same for phone and tablets):
 

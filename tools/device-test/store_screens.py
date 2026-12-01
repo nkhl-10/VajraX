@@ -4,8 +4,9 @@ recommendations), from a debug build with demo data.
 
   VXD_SERIAL=emulator-5554 python3 store_screens.py app-debug.apk demo.db [WxH [density]]
 
-Phone: 1080x1920 (default). 7-inch tablet: 1080x1920 at density 280 (617 dp wide). 10-inch tablet:
-1440x2560 at density 320 (720 dp wide). Tablet screenshots must be 1080-7680 px, 9:16 or 16:9.
+Phone: 1080x1920 (default). 7-inch tablet: 1080x1920 at density 280 (617 dp wide, portrait). 10-inch
+tablet: 2560x1440 at density 320 (1280x720 dp, landscape). Tablet screenshots must be 1080-7680 px,
+9:16 or 16:9.
 
 Uses an EMULATOR only: it changes the display size, status bar (demo mode) and airplane mode, and
 replaces VAJRAX's data with demo.db; all settings are restored at the end. Airplane mode keeps test
