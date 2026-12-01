@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vajrax.domain.habit.CheckInAction
+import com.vajrax.platform.SHOW_HABIT_PREFIX
 import com.vajrax.resources.*
 import com.vajrax.ui.ads.AdBanner
 import com.vajrax.ui.ads.rememberAdsVisible
@@ -119,13 +120,16 @@ fun TodayScreen(
         }
     }
 
-    // Opened from a widget's "Start" / "Log": run that habit's check-in once today's list is ready.
+    // Opened from outside once today's list is ready. A widget's "Start" / "Log" runs the check-in;
+    // a reminder tap ("show:" prefix) only opens the habit's sheet, so looking never starts a timer.
     LaunchedEffect(openRequest, state.isLoading, state.items) {
-        val id = openRequest ?: return@LaunchedEffect
+        val request = openRequest ?: return@LaunchedEffect
         if (state.isLoading) return@LaunchedEffect
         onOpenRequestHandled()
+        val showOnly = request.startsWith(SHOW_HABIT_PREFIX)
+        val id = request.removePrefix(SHOW_HABIT_PREFIX)
         val item = state.items.firstOrNull { it.id == id } ?: return@LaunchedEffect
-        if (CheckInAction.of(item.habit) == CheckInAction.StartTimer && item.occurrence.isOpen) {
+        if (!showOnly && CheckInAction.of(item.habit) == CheckInAction.StartTimer && item.occurrence.isOpen) {
             onIntent(TodayIntent.StartTimer(item.id))
         } else {
             sheetFor = item.id
@@ -212,7 +216,9 @@ fun TodayScreen(
                     onUndo = { item -> onIntent(TodayIntent.Reopen(item.id)) },
                     onSnooze = { item -> onIntent(TodayIntent.Snooze(item.id)) },
                     onSkip = { item -> onIntent(TodayIntent.Skip(item.id, null)) },
-                    onOpen = { item -> sheetFor = item.id }
+                    onOpen = { item -> sheetFor = item.id },
+                    rewardOffered = rewardOffered,
+                    onWatchRewarded = onWatchRewarded
                 )
             } else {
                 Box(
@@ -400,6 +406,9 @@ private fun RoutineHeader(
     }
 }
 
+/** Height the "Ad-free day" strip needs under the dial (its 16 dp top gap included). */
+private val REWARD_OFFER_HEIGHT = 84.dp
+
 /** Home's habit area as a rotary dial, centred between the progress card and the nav bar. */
 @Composable
 private fun DialSection(
@@ -412,9 +421,20 @@ private fun DialSection(
     onUndo: (TodayItem) -> Unit,
     onSnooze: (TodayItem) -> Unit,
     onSkip: (TodayItem) -> Unit,
-    onOpen: (TodayItem) -> Unit
+    onOpen: (TodayItem) -> Unit,
+    rewardOffered: Boolean,
+    onWatchRewarded: () -> Unit
 ) {
     BoxWithConstraints(modifier.padding(horizontal = VxSpace.gutter).padding(bottom = VxSpace.navClearance)) {
+        // Below the dial, like at the end of the list: it appears late without moving the banner.
+        val rewardOffer = @Composable {
+            PromptStrip(
+                icon = VxIcons.Sparkles,
+                title = stringResource(Res.string.today_reward_title),
+                body = stringResource(Res.string.today_reward_body),
+                onClick = onWatchRewarded
+            )
+        }
         val dial = @Composable {
             HabitDial(
                 items = state.items,
@@ -433,7 +453,11 @@ private fun DialSection(
                 RoutineHeader(state, onToggleView, onOpenRoutine, onAddHabit)
                 Spacer(Modifier.weight(0.8f))
                 dial()
-                Spacer(Modifier.weight(1.2f))
+                // The offer lives in the space under the dial, so its late arrival never moves the dial;
+                // it shows only where it fits.
+                BoxWithConstraints(Modifier.weight(1.2f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                    if (rewardOffered && maxHeight >= REWARD_OFFER_HEIGHT) rewardOffer()
+                }
             }
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -441,6 +465,7 @@ private fun DialSection(
                 RoutineHeader(state, onToggleView, onOpenRoutine, onAddHabit)
                 Spacer(Modifier.height(VxSpace.md))
                 dial()
+                if (rewardOffered) rewardOffer()
             }
         }
     }
@@ -462,7 +487,7 @@ private fun DashboardCard(
             Column(Modifier.weight(1f)) {
                 Text(state.greeting, style = MaterialTheme.typography.headlineMedium, color = colors.onSurface)
                 Spacer(Modifier.height(VxSpace.md))
-                Text(stringResource(Res.string.today_task_completion), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                Text(stringResource(Res.string.today_progress), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
                 Spacer(Modifier.height(2.dp))
                 Text(state.statusLine, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
@@ -499,7 +524,7 @@ private fun DashboardCard(
             )
             wrap != null -> PromptStrip(
                 icon = if (wrap.allDone) VxIcons.Award else VxIcons.Moon,
-                title = if (wrap.allDone) stringResource(Res.string.today_day_complete) else stringResource(Res.string.today_wrapping_up),
+                title = if (wrap.allDone) stringResource(Res.string.today_day_complete) else stringResource(Res.string.today_so_far),
                 body = buildString {
                     append(stringResource(Res.string.today_wrap_done_fmt, wrap.done, wrap.total))
                     if (wrap.skipped > 0) {

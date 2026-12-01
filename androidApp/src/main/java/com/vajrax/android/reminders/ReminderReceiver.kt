@@ -135,7 +135,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
     /**
      * [showDone] only when the notification names the habit: with hidden names a "Done" button would
-     * complete a habit the user can't see. Tapping always opens the app on that habit's check-in.
+     * complete a habit the user can't see. Tapping opens that habit's check-in sheet (never starts a timer).
      */
     private fun notify(context: Context, habitId: String, occ: Occurrence, title: String, text: String, showDone: Boolean) {
         if (!permitted(context)) return
@@ -145,7 +145,7 @@ class ReminderReceiver : BroadcastReceiver() {
             habitId.hashCode(),
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                .putExtra(MainActivity.EXTRA_OPEN_OCCURRENCE, occ.id),
+                .putExtra(MainActivity.EXTRA_SHOW_OCCURRENCE, occ.id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         fun action(actionName: String, code: Int): PendingIntent = PendingIntent.getBroadcast(

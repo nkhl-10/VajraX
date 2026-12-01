@@ -114,7 +114,8 @@ private fun AnchoredBanner(unitId: String, widthDp: Int, onFailed: () -> Unit) {
 private fun Context.hasInternet(): Boolean {
     val cm = getSystemService(ConnectivityManager::class.java) ?: return false
     val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
-    return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    // VALIDATED: a captive portal or a dead Wi-Fi counts as offline, so no slot is reserved for nothing.
+    return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 }
 
 internal tailrec fun Context.findActivity(): Activity? = when (this) {

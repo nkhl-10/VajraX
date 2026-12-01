@@ -150,12 +150,14 @@ val releaseAdIds = mapOf(
 )
 val verifyReleaseConfig by tasks.registering {
     group = "verification"
-    description = "Fails the release build on missing or test AdMob IDs, a missing upload key, or failing tests."
+    description = "Fails the release build on missing or test AdMob IDs, a missing upload key, a server URL, or failing tests."
     // The shared tests include ReleaseUpgradeTest: a 1.0 user's database must migrate and stay readable.
     dependsOn(":shared:testDebugUnitTest")
     // Plain values only: the configuration cache can't keep references to the build script.
     val adIds = releaseAdIds.toMap()
     val signed = hasReleaseSigning
+    // 1.0 is offline-only: its Terms and privacy policy say the app has no accounts.
+    val apiUrl = localSetting("vajrax.api.url")
     val skip = providers.gradleProperty("vajrax.skipReleaseChecks").orNull == "true"
     val testPublisher = "3940256099942544"
     doLast {
@@ -171,6 +173,9 @@ val verifyReleaseConfig by tasks.registering {
                 }
             }
             if (!signed) add("upload key missing: set vajrax.signing.* (keystore.properties) or the VAJRAX_* env vars")
+            if (apiUrl.isNotBlank()) {
+                add("vajrax.api.url is set: release 1.0 is offline-only (no accounts per the Terms and privacy policy); empty it")
+            }
         }
         check(problems.isEmpty()) {
             "Release build blocked (doc/release/play-store-listing.md § 2.4, § 3):\n- " + problems.joinToString("\n- ")

@@ -54,6 +54,12 @@ const val AD_BREAK_INTERVAL_HOURS = 6
 
 @Stable
 expect class BreakAd {
-    /** Shows the ad if every rule above allows it; [onDone] runs after it closes, or at once. */
+    /** Loads an ad if one could be shown soon (call when the user is about to reach a break). */
+    fun prepare()
+
+    /**
+     * Shows the ad if every rule above allows it. [onDone] runs once: as soon as the ad covers the
+     * screen (so what's behind it can change unseen), or at once when no ad is shown.
+     */
     fun showAtBreak(onDone: () -> Unit = {})
 }

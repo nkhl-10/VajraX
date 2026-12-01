@@ -36,7 +36,7 @@
     <string name="today_notes">Notes</string>
     <string name="today_skip">Skip</string>
     <string name="today_snooze">Snooze</string>
-    <string name="today_wrapping_up">Wrapping up</string>
+    <string name="today_so_far">Today so far</string>
     <string name="today_day_complete">Day complete</string>
     <string name="today_keep_it_going_or_pick">Keep it going, or pick what's next</string>
     <string name="today_look_back_on_your_week">Look back on your week</string>
@@ -44,7 +44,8 @@
     <string name="today_consistency">Consistency</string>
     <string name="today_week">Week</string>
     <string name="today_today">Today</string>
-    <string name="today_task_completion">Task completion</string>
+    <string name="today_progress">Today's progress</string>
+    <string name="today_finish_timer_first_fmt">Finish or cancel the %1$s timer first</string>
     <string name="today_edit_routine">Edit routine</string>
     <string name="today_show_as_dial">Show as dial</string>
     <string name="today_show_as_list">Show as list</string>

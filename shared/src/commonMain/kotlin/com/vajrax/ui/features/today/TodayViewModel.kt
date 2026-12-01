@@ -25,6 +25,8 @@ import com.vajrax.domain.repository.UserProfile
 import com.vajrax.domain.today.TodayPlanner
 import com.vajrax.domain.usecase.RoutineManager
 import com.vajrax.presentation.mvi.MviViewModel
+import com.vajrax.resources.Res
+import com.vajrax.resources.today_finish_timer_first_fmt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
@@ -36,6 +38,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
+import org.jetbrains.compose.resources.getString
 
 /**
  * Today's plan (spec 04 Screen 05): progress, NOW card, the rest of the day in time order,
@@ -271,12 +274,7 @@ class TodayViewModel(
                 routineManager.restore(intent.previous)
                 null
             }
-            is TodayIntent.StartTimer -> {
-                val item = currentState().items.firstOrNull { it.id == intent.occurrenceId } ?: return
-                val t = TimerState(item, nowMs(), 0L, running = true)
-                updateState { copy(timer = t) }
-                saveTimer(t)
-            }
+            is TodayIntent.StartTimer -> startTimer(intent.occurrenceId)
             TodayIntent.PauseTimer -> {
                 val t = currentState().timer?.takeIf { it.running } ?: return
                 val paused = t.copy(accumulatedMs = t.elapsedMs(nowMs()), running = false)
@@ -354,5 +352,22 @@ class TodayViewModel(
                 .onSuccess { msg -> if (msg != null) sendEffect(TodayEffect.ShowMessage(msg.first, msg.second)) }
                 .onFailure { t -> sendEffect(TodayEffect.ShowMessage(userMessage(t))) }
         }
+    }
+
+    /** One focus session at a time: a running timer is never replaced (its minutes would be lost). */
+    private fun startTimer(occurrenceId: String) {
+        val current = currentState().timer
+        if (current != null) {
+            if (current.item.id != occurrenceId) {
+                viewModelScope.launch {
+                    sendEffect(TodayEffect.ShowMessage(getString(Res.string.today_finish_timer_first_fmt, current.item.habit.title)))
+                }
+            }
+            return
+        }
+        val item = currentState().items.firstOrNull { it.id == occurrenceId } ?: return
+        val t = TimerState(item, nowMs(), 0L, running = true)
+        updateState { copy(timer = t) }
+        saveTimer(t)
     }
 }

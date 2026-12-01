@@ -221,6 +221,10 @@ fun MainNavigation(appViewModel: AppViewModel) {
     LaunchedEffect(openHabitRequest, destination) {
         val d = destination ?: return@LaunchedEffect
         if (openHabitRequest == null || d.hasRoute(SplashRoute::class) || d.hasRoute(OnboardingRoute::class)) return@LaunchedEffect
+        // Wait while the user edits something unsaved; Home opens the habit once they leave.
+        val editing = d.hasRoute(BuilderRoute::class) || d.hasRoute(CustomizeRoute::class) ||
+            d.hasRoute(RoutineRoute::class) || d.hasRoute(HabitRoute::class)
+        if (editing) return@LaunchedEffect
         if (!d.hasRoute(HomeRoute::class)) navController.switchTab(HomeRoute)
     }
 
@@ -255,8 +259,9 @@ fun MainNavigation(appViewModel: AppViewModel) {
                 val entry = navController.currentBackStackEntry
                 val fromDiscover = entry?.destination?.hasRoute(CustomizeRoute::class) == true &&
                     !entry.toRoute<CustomizeRoute>().fromOnboarding
-                navController.resetTo(HomeRoute)
-                if (fromDiscover) breakAd.showAtBreak()
+                // The ad covers the moment right after "Start my routine"; Home opens behind it only
+                // when it closes, so no ad can appear under a finger already tapping Home.
+                if (fromDiscover) breakAd.showAtBreak { navController.resetTo(HomeRoute) } else navController.resetTo(HomeRoute)
             }
         }
     }
@@ -446,6 +451,8 @@ fun MainNavigation(appViewModel: AppViewModel) {
                 composable<CustomizeRoute> { backStack ->
                     val route = backStack.toRoute<CustomizeRoute>()
                     LaunchedEffect(route.id) { activationVm.sendIntent(ActivationIntent.Load(route.id)) }
+                    // Load the break ad only when a break is near, so it is fresh and rarely wasted.
+                    LaunchedEffect(route.id) { if (!route.fromOnboarding) breakAd.prepare() }
                     val state by activationVm.uiState.collectAsStateWithLifecycle()
                     CustomizeScreen(
                         state,

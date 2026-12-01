@@ -23,9 +23,12 @@ interface PlatformActions {
     fun requestPinWidget(list: Boolean) {}
     /** Opens the system notification settings for this app (after the permission was denied). */
     fun openNotificationSettings() {}
+
     /**
-     * Occurrence the app was opened for from outside (a widget's "Start" or "Log"), or null.
-     * Home handles it once and calls [consumeOpenHabitRequest].
+     * Occurrence the app was opened for from outside, or null. A bare id comes from a widget's
+     * "Start" or "Log" and runs that check-in (a timer starts); "[SHOW_HABIT_PREFIX]<id>" comes from
+     * a reminder tap and only opens the habit's check-in sheet. Home handles it once and calls
+     * [consumeOpenHabitRequest].
      */
     val openHabitRequest: StateFlow<String?> get() = NoOpenRequest
     fun consumeOpenHabitRequest() {}
@@ -75,6 +78,9 @@ interface PlatformActions {
     val adPrivacyOptionsRequired: Boolean get() = false
     fun showAdPrivacyOptions() {}
 }
+
+/** See [PlatformActions.openHabitRequest]. */
+const val SHOW_HABIT_PREFIX = "show:"
 
 private val NoOpenRequest: StateFlow<String?> = MutableStateFlow(null)
 

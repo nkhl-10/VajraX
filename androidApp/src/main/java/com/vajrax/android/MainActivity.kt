@@ -23,6 +23,7 @@ import com.vajrax.android.widget.TodayWidgetReceiver
 import com.vajrax.app.VajraApp
 import com.vajrax.core.time.TimeFormat
 import com.vajrax.platform.PlatformActions
+import com.vajrax.platform.SHOW_HABIT_PREFIX
 import com.vajrax.ui.ads.AdsGate
 
 class MainActivity : ComponentActivity() {
@@ -194,13 +195,24 @@ class MainActivity : ComponentActivity() {
 
     /** App-icon long-press shortcuts (res/xml/shortcuts.xml), and widgets opening a habit. */
     private fun handleShortcut(intent: Intent?) {
-        intent?.getStringExtra(EXTRA_OPEN_OCCURRENCE)?.let { id ->
-            openHabit.value = id
-            // Consume it so a configuration change doesn't open the habit again.
+        intent ?: return
+        // Relaunched from Recents: the original intent comes back; don't open that habit again.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) {
             intent.removeExtra(EXTRA_OPEN_OCCURRENCE)
+            intent.removeExtra(EXTRA_SHOW_OCCURRENCE)
             return
         }
-        val list = when (intent?.action) {
+        // Widget "Start"/"Log" runs the check-in; a reminder tap only shows it.
+        val run = intent.getStringExtra(EXTRA_OPEN_OCCURRENCE)
+        val show = intent.getStringExtra(EXTRA_SHOW_OCCURRENCE)
+        if (run != null || show != null) {
+            openHabit.value = run ?: (SHOW_HABIT_PREFIX + show)
+            // Consume them so a configuration change doesn't open the habit again.
+            intent.removeExtra(EXTRA_OPEN_OCCURRENCE)
+            intent.removeExtra(EXTRA_SHOW_OCCURRENCE)
+            return
+        }
+        val list = when (intent.action) {
             ACTION_ADD_WIDGET_TODAY -> true
             ACTION_ADD_WIDGET_NOW -> false
             else -> return
@@ -222,5 +234,8 @@ class MainActivity : ComponentActivity() {
         const val ACTION_ADD_WIDGET_NOW = "com.vajrax.android.action.ADD_WIDGET_NOW"
         /** Widget "Start" / "Log": open Home on this occurrence (timer or value entry). */
         const val EXTRA_OPEN_OCCURRENCE = "open_occurrence"
+
+        /** Reminder tap: open Home with this occurrence's check-in sheet, nothing more. */
+        const val EXTRA_SHOW_OCCURRENCE = "show_occurrence"
     }
 }
