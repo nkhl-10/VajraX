@@ -23,10 +23,14 @@ SERIAL = os.environ.get("VXD_SERIAL", "")
 OUT = os.environ.get("VXD_OUT", "out")
 
 
-def adb(*args, binary=False, check=True):
+def adb(*args, binary=False, check=True, merge=False):
+    """Runs adb on SERIAL. merge=True returns stdout and stderr together (monkey reports ANRs on stderr)."""
     cmd = ["adb"] + (["-s", SERIAL] if SERIAL else []) + list(args)
     r = subprocess.run(cmd, capture_output=True, check=check)
-    return r.stdout if binary else r.stdout.decode(errors="replace")
+    if binary:
+        return r.stdout
+    out = r.stdout.decode(errors="replace")
+    return out + r.stderr.decode(errors="replace") if merge else out
 
 
 def density():
@@ -65,8 +69,10 @@ def label(n):
     return n["text"] or n["desc"]
 
 
-def find(query, nodes_=None):
-    ns = nodes_ or nodes()
+def find(query, nodes_=None, any_pkg=False):
+    """First node whose text or description matches (exact, then substring). Only VAJRAX's own
+    nodes unless any_pkg: a tap meant for the app must never land in the launcher or Settings."""
+    ns = [n for n in (nodes_ or nodes()) if any_pkg or n["pkg"] == PKG]
     q = query.lower()
     for exact in (True, False):
         for n in ns:
@@ -76,7 +82,30 @@ def find(query, nodes_=None):
     return None
 
 
+def focused_package():
+    out = adb("shell", "dumpsys", "window")
+    m = re.search(r"mCurrentFocus=Window\{\S+ \S+ ([^/}\s]+)", out)
+    return m.group(1) if m else ""
+
+
+def keyboard_shown():
+    return "mInputShown=true" in adb("shell", "dumpsys", "input_method", check=False)
+
+
+def hide_keyboard():
+    """Some keyboards (Gboard on newer Android) ignore ESC; Back closes an open keyboard only."""
+    for key in ("111", "4"):
+        if not keyboard_shown():
+            return
+        adb("shell", "input", "keyevent", key)
+        time.sleep(1.0)  # let ESC take effect, or Back could close the screen instead of the keyboard
+
+
 def tap_node(n):
+    # An open keyboard can cover the target: the tap would type instead.
+    hide_keyboard()
+    if n["pkg"] == PKG and focused_package() != PKG:
+        raise SystemExit(f"VAJRAX is not in front ({focused_package()!r}); not tapping {label(n)!r}")
     x1, y1, x2, y2 = n["bounds"]
     adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
 
@@ -131,9 +160,14 @@ def a11y(ns=None):
 
 
 def crashes():
-    log = adb("logcat", "-d", "-b", "crash", "-b", "main", "-v", "brief", check=False)
-    hits = [l for l in log.splitlines()
-            if ("FATAL EXCEPTION" in l or "ANR in " + PKG in l or ("Process: " + PKG) in l)]
+    """VAJRAX crashes and ANRs since the last `logcat -c` (ANRs are in the system buffer)."""
+    lines = adb("logcat", "-d", "-b", "crash", "-b", "main", "-b", "system", "-v", "brief", check=False).splitlines()
+    hits = []
+    for i, line in enumerate(lines):
+        if "ANR in " + PKG in line:
+            hits.append(line)
+        elif "FATAL EXCEPTION" in line and any("Process: " + PKG in l for l in lines[i + 1:i + 4]):
+            hits.append(line + " | " + next(l for l in lines[i + 1:i + 4] if "Process: " + PKG in l))
     return hits
 
 

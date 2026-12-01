@@ -6,8 +6,12 @@ runs an accessibility check (labels, 48 dp touch targets) and saves a screenshot
 
   VXD_SERIAL=<adb serial> python3 journey.py path/to/androidApp-debug.apk
 
-Use a DEBUG build (Google test ads). It uninstalls the app first: all VAJRAX data on that device
-is erased. Screenshots and report: $VXD_OUT (default ./out).
+Use a DEBUG build (Google test ads); a release build is refused, because taps on real ads are
+invalid traffic. It uninstalls the app first: all VAJRAX data on that device is erased, so
+VXD_SERIAL is required. Needs internet (ads) and Pillow. Taps are limited to VAJRAX's own screens.
+The monkey run sends taps and in-app keys only (no swipes), so it never opens the system shade;
+sending feedback needs a typed e-mail address and message, which random taps are very
+unlikely (not certain) to produce. Screenshots: $VXD_OUT (default ./out).
 """
 import os
 import re
@@ -36,26 +40,91 @@ def wait_for(query, timeout=12.0):
 
 
 def focus():
-    out = vxd.adb("shell", "dumpsys", "window")
-    m = re.search(r"mCurrentFocus=Window\{\S+ \S+ ([^}]+)\}", out)
+    """The resumed activity (an ad's AdActivity counts even under a system hint window)."""
+    out = vxd.adb("shell", "dumpsys", "activity", "activities")
+    m = re.search(r"(?:topResumedActivity|mResumedActivity|ResumedActivity)[:=]\s*ActivityRecord\{\S+ \S+ ([^ }]+)", out)
     return m.group(1) if m else ""
 
 
+def close_ad():
+    hint = vxd.find("Got it", any_pkg=True)  # "Viewing full screen" hint on newer Android
+    if hint:
+        vxd.tap_node(hint)
+        time.sleep(1)
+    tap("Close", 2)
+
+
+def screen_size():
+    out = vxd.adb("shell", "wm", "size")
+    m = re.search(r"Override size: (\d+)x(\d+)", out) or re.search(r"Physical size: (\d+)x(\d+)", out)
+    return int(m.group(1)), int(m.group(2))
+
+
 def swipe_up(times=1):
+    """Scrolls inside the app: from 70 % to 30 % of the height, clear of the system gesture areas."""
+    w, h = screen_size()
     for _ in range(times):
-        vxd.adb("shell", "input", "swipe", "360", "1300", "360", "400", "400")
+        vxd.adb("shell", "input", "swipe", str(w // 2), str(h * 7 // 10), str(w // 2), str(h * 3 // 10), "400")
         time.sleep(0.9)
+
+
+def swipe_down(times=1):
+    """Scrolls back up. Starts low (55 %), inside the list: a pinned header or card above it doesn't scroll."""
+    w, h = screen_size()
+    for _ in range(times):
+        vxd.adb("shell", "input", "swipe", str(w // 2), str(h * 55 // 100), str(w // 2), str(h * 88 // 100), "400")
+        time.sleep(0.9)
+
+
+def scroll_to(query, down=True, tries=8):
+    """Scrolls the current list or sheet until query is on screen; returns its node or None."""
+    for _ in range(tries):
+        n = vxd.find(query)
+        if n:
+            return n
+        (swipe_up if down else swipe_down)(1)
+    return vxd.find(query)
 
 
 def text_in(query):
     vxd.adb("shell", "input", "text", query.replace(" ", "%s"))
-    vxd.adb("shell", "input", "keyevent", "111")  # close the keyboard
-    time.sleep(0.8)
+    time.sleep(0.5)
+    vxd.hide_keyboard()
+
+
+def stable_shot(name, tries=6):
+    """A screenshot taken once the screen stops moving (two shots in a row almost identical)."""
+    from PIL import Image, ImageChops
+    prev = None
+    path = vxd.shot(name)
+    for _ in range(tries):
+        im = Image.open(path).convert("RGB")
+        if prev is not None:
+            diff = ImageChops.difference(im, prev).convert("L").point(lambda v: 255 if v > 16 else 0)
+            changed = sum(1 for v in diff.resize((im.width // 8, im.height // 8)).tobytes() if v)
+            if changed < diff.width * diff.height // 64 * 0.01:  # under 1 % of the screen moved
+                return path
+        prev = im
+        time.sleep(0.6)
+        path = vxd.shot(name)
+    return path
+
+
+def wait_log(pattern, timeout=12.0):
+    """Waits for a VAJRAX log line containing pattern (the app logs its ad decisions)."""
+    end = time.time() + timeout
+    while time.time() < end:
+        log = vxd.adb("logcat", "-d", "-v", "brief", check=False)
+        hit = next((l for l in log.splitlines() if "VajraX/" in l and pattern in l), None)
+        if hit:
+            return hit
+        time.sleep(1)
+    return None
 
 
 def screen(name):
     """Screenshot + accessibility check + crash check for the current screen."""
-    vxd.shot(name)
+    stable_shot(name)
     issues = vxd.a11y()
     if issues:
         A11Y[name] = issues
@@ -92,9 +161,60 @@ def painted_rows(png_path, top, bottom, x1, x2):
     bg = im.getpixel((2, top + 2))
     rows = []
     for y in range(top, bottom):
-        if any(max(abs(a - b) for a, b in zip(im.getpixel((x, y)), bg)) > 12 for x in range(x1, x2, 6)):
+        if any(max(abs(a - b) for a, b in zip(im.getpixel((x, y)), bg)) > 3 for x in range(x1, x2, 6)):
             rows.append(y)
     return rows
+
+
+def banner_band(png_path, top, bottom):
+    """The first painted band at least 40 dp tall between top and bottom (px), as (start, end, next),
+    where next is where the next painted content starts (or bottom). None if there is no such band."""
+    d = vxd.density()
+    w, _ = screen_size()
+    rows = set(painted_rows(png_path, top, bottom, int(w * 0.06), int(w * 0.94)))
+    bands, start = [], None
+    for y in range(top, bottom + 1):
+        if y in rows and start is None:
+            start = y
+        if (y not in rows or y == bottom) and start is not None:
+            bands.append((start, y))
+            start = None
+    # An ad creative can have hairline gaps (borders); join bands less than 3 dp apart.
+    merged = []
+    for b in bands:
+        if merged and (b[0] - merged[-1][1]) / d < 3:
+            merged[-1] = (merged[-1][0], b[1])
+        else:
+            merged.append(b)
+    bands = merged
+    tall = [i for i, b in enumerate(bands) if (b[1] - b[0]) / d >= 40]
+    if not tall:
+        return None
+    i = tall[0]
+    nxt = bands[i + 1][0] if i + 1 < len(bands) else bottom
+    return bands[i][0], bands[i][1], nxt
+
+
+def relaunch():
+    vxd.adb("shell", "am", "force-stop", vxd.PKG)
+    vxd.adb("shell", "am", "start", "-n", f"{vxd.PKG}/.MainActivity")
+    time.sleep(7)
+
+
+def start_routine_from_discover(use_label, expect_log):
+    """Discover > Use <template> > (the break ad is prepared on Customize) > Switch.
+
+    Returns (focused window after the switch, the matching ad log line or None)."""
+    crashed = vxd.crashes()  # keep the evidence before clearing the log
+    if crashed:
+        log(False, "no crash before starting a routine from Discover", crashed[0])
+    vxd.adb("logcat", "-c")
+    tap("Discover", 2)
+    tap(use_label, 2)
+    line = wait_log(expect_log, 15)
+    tap("Switch to this routine", 1.5)
+    tap("Switch", 6)
+    return focus(), line
 
 
 def reminder_actions():
@@ -106,7 +226,12 @@ def reminder_actions():
 
 def journey(apk):
     vxd.adb("uninstall", vxd.PKG, check=False)
-    step("install", "Success" in vxd.adb("install", "-r", apk))
+    if not step("install", "Success" in vxd.adb("install", "-r", apk)):
+        return
+    # Release builds show real ads: scripted and random taps on them are invalid traffic.
+    if not step("debug build (test ads only)", "uid=" in vxd.adb("shell", "run-as", vxd.PKG, "id", check=False)):
+        vxd.adb("uninstall", vxd.PKG, check=False)
+        return
     vxd.adb("logcat", "-c")
     vxd.adb("shell", "am", "start", "-n", f"{vxd.PKG}/.MainActivity")
 
@@ -128,6 +253,19 @@ def journey(apk):
     step("step 3: reminder choices use one wording", wait_for("Hide habit names") and wait_for("Show habit names"))
     screen("03-your-day")
     tap("Continue", 2.5)
+    # Android 13+: reminders need the notification permission; the app asks right here, in context.
+    sdk = int(vxd.adb("shell", "getprop", "ro.build.version.sdk").strip() or 0)
+    if sdk >= 33:
+        allow = None
+        for _ in range(8):
+            # Exactly "Allow", in the system permission dialog only.
+            allow = next((n for n in vxd.nodes() if "permissioncontroller" in n["pkg"] and vxd.label(n) == "Allow"), None)
+            if allow:
+                break
+            time.sleep(0.7)
+        if step("notification permission asked after choosing reminders (Android 13+)", allow):
+            vxd.tap_node(allow)
+            time.sleep(1.5)
 
     # Routine picker
     step("step 4: choose your routine", wait_for("Choose your routine"))
@@ -151,46 +289,66 @@ def journey(apk):
     time.sleep(8)  # banner and rewarded ad load
     screen("06-today")
     ns = vxd.nodes()
-    header = vxd.find("Edit routine", ns)
-    card_bottom = max((n["bounds"][3] for n in ns if n["clickable"] and n["bounds"][3] < header["bounds"][1]), default=0)
     d = vxd.density()
-    rows = painted_rows(os.path.join(vxd.OUT, "06-today.png"), card_bottom + int(8 * d), header["bounds"][1] - 2, 40, 680)
-    # The card's own bottom edge and shadow are painted too; the banner is the tallest painted band.
-    bands, start = [], None
-    for y in range(card_bottom, header["bounds"][1] + 1):
-        if y in rows and start is None:
-            start = y
-        if (y not in rows or y == header["bounds"][1]) and start is not None:
-            bands.append((start, y))
-            start = None
-    band = max(bands, key=lambda b: b[1] - b[0], default=None)
-    if band and (band[1] - band[0]) / d >= 40:
+    _, h = screen_size()
+    header = vxd.find("Edit routine", ns)
+    header_top = header["bounds"][1] if header else int(h * 0.7)
+    # Newer Android exposes the ad's AndroidView/WebView in the accessibility tree; older ones don't,
+    # so fall back to finding the banner as a painted band in the screenshot.
+    slot = next((n for n in ns if "ViewFactoryHolder" in n["cls"] and n["bounds"][3] <= header_top), None)
+    if slot:
+        band = (slot["bounds"][1], slot["bounds"][3], header_top)
+    else:
+        band = None
+    above_nodes = [n for n in ns if (vxd.label(n) or n["clickable"]) and n["bounds"][3] < h * 0.45
+                   and not (slot and n["bounds"][1] >= slot["bounds"][1])]
+    # The dashboard card's lowest control (its prompt strip, when there is one) sits above the banner.
+    card_bottom = max((n["bounds"][3] for n in above_nodes if not band or n["bounds"][3] <= band[0]), default=0)
+    if not band:
+        # Skip the card's padding and shadow, then the first painted band of banner height.
+        band = banner_band(os.path.join(vxd.OUT, "06-today.png"), card_bottom + int(28 * d), int(h * 0.7))
+        if band and ((band[1] - band[0]) / d > 130 or band[1] > header_top):
+            band = None
+        if band:
+            band = (band[0], band[1], min(band[2], header_top))
+    if band:
         above = (band[0] - card_bottom) / d
-        below = (header["bounds"][1] - band[1]) / d
+        below = (band[2] - band[1]) / d
         step("banner shown on Today", True, f"{(band[1] - band[0]) / d:.0f} dp tall")
         step("banner keeps >= 24 dp from the button above and the habits below",
              above >= 24 and below >= 24, f"{above:.0f} dp above, {below:.0f} dp below")
     else:
         step("banner shown on Today", False, "no banner band: offline or no fill")
+    swipe_up(2)
+    ns = vxd.nodes()
     offer = vxd.find("Ad-free day", ns)
     box = vxd.find("Add a habit", ns)
-    if offer and box:
-        step("Ad-free day offer sits at the end of the list", offer["bounds"][1] > box["bounds"][1])
+    step("Ad-free day offer sits at the end of the list", offer and box and offer["bounds"][1] > box["bounds"][1],
+         "" if offer else "offer not shown: no rewarded ad loaded")
+    swipe_down(3)  # back to the top of Today
 
     # Check-in with undo
-    if tap("Mark done", 0.3):
-        step("check-in shows Undo", wait_for("Undo", 3))
-        screen("07-checked-in")
+    done = scroll_to("Mark done", down=False)
+    if done:
+        vxd.tap_node(done)
+        time.sleep(0.2)
+    step("check-in shows Undo", done and (wait_for("Undo", 4) or vxd.find("Done:")))
+    screen("07-checked-in")
     time.sleep(4)
 
-    # Add a habit from Today
-    tap("Add habit", 2.5)
+    # Add a habit from Today (the header button is at the top of the list)
+    add = scroll_to("Add habit", down=False)
+    if add:
+        vxd.tap_node(add)
+        time.sleep(2.5)
     step("Add habit opens the new-habit sheet", wait_for("New habit"))
     tap("e.g. Read 10 pages", 1)
     text_in("Read 10 pages")
-    swipe_up(2)
+    save = scroll_to("Add habit")
     screen("08-new-habit")
-    tap("Add habit", 2)
+    if save:
+        vxd.tap_node(save)
+        time.sleep(2)
     step("new habit is in My routine", wait_for("Read 10 pages"))
     vxd.adb("shell", "input", "keyevent", "4")
     time.sleep(1.5)
@@ -223,34 +381,49 @@ def journey(apk):
     ns = vxd.nodes()
     switch = vxd.find("This month", ns)
     first = vxd.find("Overall completion", ns)
-    if switch and first:
-        rows = painted_rows(os.path.join(vxd.OUT, "11-report.png"), switch["bounds"][3] + 30, first["bounds"][1] - 40, 40, 680)
-        step("Report banner pinned under the header", len(rows) / vxd.density() >= 40, f"{len(rows) / vxd.density():.0f} dp painted")
+    band = switch and first and banner_band(os.path.join(vxd.OUT, "11-report.png"), switch["bounds"][3] + 4, first["bounds"][1] - 30)
+    step("Report banner pinned under the header", band, "" if band else "no banner band between the switch and the report")
 
-    # Discover: a routine started there is a break; the full-screen ad shows at most once in 6 hours
-    tap("Discover", 2)
-    tap("Use Deep Work Block", 3)
-    tap("Switch to this routine", 1.5)
-    tap("Switch", 6)
-    shown = "AdActivity" in focus()
-    step("break ad after starting a routine from Discover", shown, focus())
+    # Discover: a routine started there is a break; the full-screen ad shows at most once in 6 hours.
+    where, loaded = start_routine_from_discover("Use Deep Work Block", "Break ad loaded")
+    step("break ad loads while the user customizes", loaded)
+    shown = "AdActivity" in where
+    step("break ad after starting a routine from Discover", shown, where)
     if shown:
         screen("12-break-ad")
-        tap("Close", 2)
-    tap("Discover", 2)
-    tap("Use Morning Discipline", 3)
-    tap("Switch to this routine", 1.5)
-    tap("Switch", 6)
-    step("no second break ad within 6 hours", "MainActivity" in focus(), focus())
+        close_ad()
+    step("Today opens after the ad closes", wait_for("Edit routine", 8))
+    # Fresh process, so a new ad would load if allowed: the 6-hour cap must stop it.
+    relaunch()
+    where, capped = start_routine_from_discover("Use Morning Discipline", "Break ad not loaded")
+    step("the 6-hour cap stops the next break ad", capped and "6-hour cap" in capped and "MainActivity" in where,
+         f"{capped} / {where}")
+    # Positive control: clear only the cap and the ad comes back, so the cap was the reason above.
+    vxd.adb("shell", "am", "force-stop", vxd.PKG)
+    # One string: adb joins separate arguments with spaces, which would split the sh -c script.
+    vxd.adb("shell", f"run-as {vxd.PKG} sh -c \"sed -i '/break_ad_last_shown_ms/d' shared_prefs/vajrax_ads.xml\"",
+            check=False)
+    prefs = vxd.adb("shell", f"run-as {vxd.PKG} cat shared_prefs/vajrax_ads.xml", check=False)
+    step("control setup: 6-hour cap cleared", "break_ad_last_shown_ms" not in prefs)
+    relaunch()
+    where, loaded = start_routine_from_discover("Use Deep Work Block", "Break ad loaded")
+    shown = "AdActivity" in where
+    step("with the cap cleared the break ad shows again (control)", loaded and shown, f"{loaded} / {where}")
+    if shown:
+        close_ad()
 
 
     # Terms: offline wording
     tap("Profile", 2)
-    swipe_up(4)
-    tap("Terms of use", 2)
+    terms = scroll_to("Terms of use", tries=10)
+    if terms:
+        vxd.tap_node(terms)
+        time.sleep(2)
     texts = ""
-    for _ in range(5):
+    for _ in range(14):
         texts += " ".join(vxd.label(n) for n in vxd.nodes())
+        if "has no accounts" in texts and "Liability" in texts:
+            break
         swipe_up()
     step("Terms say the app has no accounts", "has no accounts" in texts)
     step("Terms don't promise server backup", "password" not in texts.lower() and "backed up on our server" not in texts)
@@ -258,24 +431,30 @@ def journey(apk):
     time.sleep(1)
 
     # Robo-style stress run
+    crashed = vxd.crashes()
+    if crashed:
+        log(False, "no crash before the monkey run", crashed[0])
     vxd.adb("logcat", "-c")
     wifi_before = vxd.adb("shell", "settings", "get", "global", "wifi_on").strip()
     # Taps and in-app keys only: random swipes can pull down the system shade and change settings.
+    # stdout and stderr: monkey reports "// NOT RESPONDING" and "// CRASH" on stderr.
     out = vxd.adb("shell", "monkey", "-p", vxd.PKG, "--pct-touch", "85", "--pct-motion", "0",
                   "--pct-pinchzoom", "0", "--pct-trackball", "0", "--pct-rotation", "0", "--pct-flip", "0",
                   "--pct-nav", "5", "--pct-majornav", "5", "--pct-appswitch", "5", "--pct-syskeys", "0",
-                  "--pct-anyevent", "0", "--throttle", "200", "-s", "4242", "-v", "2000", check=False)
+                  "--pct-anyevent", "0", "--throttle", "200", "-s", "4242", "-v", "2000", check=False, merge=True)
     if vxd.adb("shell", "settings", "get", "global", "wifi_on").strip() != wifi_before:
         vxd.adb("shell", "svc", "wifi", "enable" if wifi_before == "1" else "disable")
         log(False, "monkey left Wi-Fi as it was", "restored")
     injected = re.search(r"Events injected: (\d+)", out)
-    step("monkey: 2000 random events without a crash or ANR",
-         injected and not vxd.crashes() and "NOT RESPONDING" not in out, injected.group(0) if injected else out[-200:])
+    clean = injected and injected.group(1) == "2000" and "NOT RESPONDING" not in out and "// CRASH" not in out
+    step("monkey: 2000 random events without a crash or ANR", clean and not vxd.crashes(),
+         injected.group(0) if injected else out[-200:])
 
 
 def main():
-    if len(sys.argv) < 2:
+    if len(sys.argv) < 2 or not vxd.SERIAL:
         print(__doc__)
+        print("VXD_SERIAL is required: this uninstalls VAJRAX (erasing its data) on that one device.")
         sys.exit(2)
     journey(sys.argv[1])
     print("\n=== accessibility (Play pre-launch style) ===")

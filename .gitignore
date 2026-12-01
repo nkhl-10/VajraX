@@ -30,3 +30,6 @@ keystore.properties
 firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*
+
+# Python (tools/device-test)
+__pycache__/
