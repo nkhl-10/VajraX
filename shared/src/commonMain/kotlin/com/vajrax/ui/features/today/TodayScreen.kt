@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.vajrax.domain.habit.CheckInAction
 import com.vajrax.platform.LocalPlatformActions
@@ -153,14 +154,19 @@ fun TodayScreen(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.background)) {
-        // On short (e.g. landscape) screens a pinned dashboard would leave no room for tasks,
-        // so it scrolls with the list there instead.
-        val pinDashboard = maxHeight >= 560.dp
+        // Wide landscape windows (tablets): the dashboard gets its own pane beside the habits.
+        val twoPane = twoPanes(maxWidth, maxHeight)
+        val sidePaneWidth = (maxWidth * 0.4f).coerceIn(320.dp, 440.dp)
+        // On short screens a pinned dashboard would leave no room for tasks, so it scrolls with the
+        // list there instead, unless it has its own pane.
+        val tallEnough = maxHeight >= 560.dp
+        val pinDashboard = tallEnough || twoPane
         val density = LocalDensity.current
         var listHeightPx by remember { mutableStateOf(0) }
-        val navClearancePx = with(density) { VxSpace.navClearance.toPx() }
+        val navClearance = LocalNavClearance.current
+        val navClearancePx = with(density) { navClearance.toPx() }
         // Enough bottom room that the last habit can still sit in the middle of the visible area.
-        val bottomPad = maxOf(VxSpace.navClearance, with(density) { (listHeightPx * 0.5f).toDp() } - 24.dp)
+        val bottomPad = maxOf(navClearance, with(density) { (listHeightPx * 0.5f).toDp() } - 24.dp)
 
         val listKeys = buildList {
             if (!pinDashboard) add("dashboard")
@@ -175,7 +181,7 @@ fun TodayScreen(
         // the nav bar): on open and whenever focus moves on to the next habit.
         // Very large text doesn't fit the dial's hub, so Home falls back to the list there.
         val largeText = LocalDensity.current.fontScale >= 1.5f
-        val dialActive = pinDashboard && state.dialView && !largeText && state.hasTracker && state.items.isNotEmpty()
+        val dialActive = tallEnough && state.dialView && !largeText && state.hasTracker && state.items.isNotEmpty()
         LaunchedEffect(state.nowId, state.isLoading, listHeightPx, dialActive) {
             val nowId = state.nowId ?: return@LaunchedEffect
             if (dialActive || state.isLoading || listHeightPx == 0) return@LaunchedEffect
@@ -194,9 +200,11 @@ fun TodayScreen(
             if (delta != null && kotlin.math.abs(delta) > 8f) listState.animateScrollBy(delta)
         }
 
-        Column(Modifier.fillMaxSize()) {
-            // Opaque status-bar area: scrolled content never shows under the clock and icons.
+        // Opaque status-bar area: scrolled content never shows under the clock and icons.
+        val statusBarArea = @Composable {
             Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(colors.background))
+        }
+        val dashboard = @Composable {
             if (pinDashboard && !state.isLoading) {
                 Box(Modifier.padding(start = VxSpace.gutter, end = VxSpace.gutter, top = VxSpace.lg, bottom = VxSpace.md)) {
                     DashboardCard(
@@ -221,6 +229,8 @@ fun TodayScreen(
                     )
                 )
             }
+        }
+        val tasks: @Composable ColumnScope.() -> Unit = {
             if (dialActive && !state.isLoading) {
                 DialSection(
                     state = state,
@@ -247,7 +257,7 @@ fun TodayScreen(
                         contentPadding = PaddingValues(
                             start = VxSpace.gutter,
                             end = VxSpace.gutter,
-                            top = if (pinDashboard) VxSpace.sm else VxSpace.lg,
+                            top = if (pinDashboard && !twoPane) VxSpace.sm else VxSpace.lg,
                             bottom = bottomPad
                         )
                     ) {
@@ -285,7 +295,7 @@ fun TodayScreen(
                                 onToggleView = { onIntent(TodayIntent.SetDialView(!state.dialView)) },
                                 onOpenRoutine = onOpenRoutine,
                                 onAddHabit = onAddHabit,
-                                showViewToggle = pinDashboard && !largeText
+                                showViewToggle = tallEnough && !largeText
                             )
                             Spacer(Modifier.height(VxSpace.md))
                         }
@@ -360,6 +370,28 @@ fun TodayScreen(
                         )
                     }
                 }
+            }
+        }
+
+        if (twoPane) {
+            Row(Modifier.align(Alignment.TopCenter).widthIn(max = WideContentMaxWidth).fillMaxSize()) {
+                Column(Modifier.width(sidePaneWidth).fillMaxHeight()) {
+                    statusBarArea()
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                        dashboard()
+                        Spacer(Modifier.height(navClearance))
+                    }
+                }
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    statusBarArea()
+                    tasks()
+                }
+            }
+        } else {
+            Column(Modifier.align(Alignment.TopCenter).widthIn(max = ReadableWidth).fillMaxSize()) {
+                statusBarArea()
+                dashboard()
+                tasks()
             }
         }
 
@@ -456,7 +488,7 @@ private fun DialSection(
     rewardOffered: Boolean,
     onWatchRewarded: () -> Unit
 ) {
-    BoxWithConstraints(modifier.padding(horizontal = VxSpace.gutter).padding(bottom = VxSpace.navClearance)) {
+    BoxWithConstraints(modifier.padding(horizontal = VxSpace.gutter).padding(bottom = LocalNavClearance.current)) {
         // Below the dial, like at the end of the list: it appears late without moving the banner.
         val rewardOffer = @Composable {
             PromptStrip(

@@ -60,47 +60,55 @@ fun ReportScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding()) {
-        Spacer(Modifier.height(VxSpace.lg))
-        Row(Modifier.fillMaxWidth().padding(horizontal = VxSpace.gutter), verticalAlignment = Alignment.CenterVertically) {
-            ScreenTitle(stringResource(Res.string.report_report), Modifier.weight(1f))
-            SegmentedToggle(
-                listOf(stringResource(Res.string.report_this_week), stringResource(Res.string.report_this_month)),
-                state.period.ordinal,
-                onSelect = { onIntent(ReportIntent.SetPeriod(ReportPeriod.entries[it])) }
-            )
-        }
-        Spacer(Modifier.height(VxSpace.lg))
-        // One banner, pinned under the header like Today's: it never scrolls under the floating nav
-        // bar, and keeps 24 dp from the week/month switch above and the report below.
-        if (state.hasData && !state.isLoading) {
-            AdBanner(
-                modifier = Modifier.padding(
-                    start = VxSpace.gutter,
-                    end = VxSpace.gutter,
-                    top = VxSpace.sm,
-                    bottom = VxSpace.xxl
-                )
-            )
-        }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = VxSpace.lg)) {
-            when {
-                state.isLoading -> LoadingSkeleton()
-                !state.hasData -> EmptyState(
-                    VxIcons.Chart, stringResource(Res.string.report_your_report_builds_as_you),
-                    stringResource(Res.string.report_check_in_to_see_your),
-                    actionLabel = stringResource(Res.string.today_choose_a_template), onAction = onOpenDiscover
-                )
-                else -> ReportContent(
-                    state,
-                    onBreakdown = { breakdown = true },
-                    onWhy = { why = true },
-                    onReflection = { reflectionOpen = true },
-                    onAddGoal = { goalOpen = true },
-                    onDeleteGoal = { deleteGoalId = it }
+    BoxWithConstraints(Modifier.fillMaxSize().background(colors.background)) {
+        // Wide windows (tablets): the cards in two columns, the whole report centred.
+        val twoColumns = maxWidth >= TwoColumnMinWidth
+        Column(
+            Modifier.align(Alignment.TopCenter).widthIn(max = if (twoColumns) WideContentMaxWidth else ReadableWidth)
+                .fillMaxSize().statusBarsPadding()
+        ) {
+            Spacer(Modifier.height(VxSpace.lg))
+            Row(Modifier.fillMaxWidth().padding(horizontal = VxSpace.gutter), verticalAlignment = Alignment.CenterVertically) {
+                ScreenTitle(stringResource(Res.string.report_report), Modifier.weight(1f))
+                SegmentedToggle(
+                    listOf(stringResource(Res.string.report_this_week), stringResource(Res.string.report_this_month)),
+                    state.period.ordinal,
+                    onSelect = { onIntent(ReportIntent.SetPeriod(ReportPeriod.entries[it])) }
                 )
             }
-            Spacer(Modifier.height(VxSpace.navClearance))
+            Spacer(Modifier.height(VxSpace.lg))
+            // One banner, pinned under the header like Today's: it never scrolls under the floating nav
+            // bar, and keeps 24 dp from the week/month switch above and the report below.
+            if (state.hasData && !state.isLoading) {
+                AdBanner(
+                    modifier = Modifier.padding(
+                        start = VxSpace.gutter,
+                        end = VxSpace.gutter,
+                        top = VxSpace.sm,
+                        bottom = VxSpace.xxl
+                    )
+                )
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = VxSpace.lg)) {
+                when {
+                    state.isLoading -> LoadingSkeleton()
+                    !state.hasData -> EmptyState(
+                        VxIcons.Chart, stringResource(Res.string.report_your_report_builds_as_you),
+                        stringResource(Res.string.report_check_in_to_see_your),
+                        actionLabel = stringResource(Res.string.today_choose_a_template), onAction = onOpenDiscover
+                    )
+                    else -> ReportContent(
+                        state,
+                        onBreakdown = { breakdown = true },
+                        onWhy = { why = true },
+                        onReflection = { reflectionOpen = true },
+                        onAddGoal = { goalOpen = true },
+                        onDeleteGoal = { deleteGoalId = it },
+                        twoColumns = twoColumns
+                    )
+                }
+                Spacer(Modifier.height(LocalNavClearance.current))
+            }
         }
     }
 
@@ -136,8 +144,23 @@ private fun ReportContent(
     onWhy: () -> Unit,
     onReflection: () -> Unit,
     onAddGoal: () -> Unit,
-    onDeleteGoal: (String) -> Unit
+    onDeleteGoal: (String) -> Unit,
+    twoColumns: Boolean
 ) {
+    if (twoColumns) {
+        Row(horizontalArrangement = Arrangement.spacedBy(VxSpace.lg)) {
+            Column(Modifier.weight(1f)) { ReportSummaryCards(state, onBreakdown) }
+            Column(Modifier.weight(1f)) { ReportDetailCards(state, onWhy, onReflection, onAddGoal, onDeleteGoal) }
+        }
+    } else {
+        ReportSummaryCards(state, onBreakdown)
+        ReportDetailCards(state, onWhy, onReflection, onAddGoal, onDeleteGoal)
+    }
+}
+
+/** Overall completion, the bars and the two streaks. */
+@Composable
+private fun ReportSummaryCards(state: ReportUiState, onBreakdown: () -> Unit) {
     val colors = LuminaTheme.colors
     val periodWord = if (state.period == ReportPeriod.WEEK) "week" else "month"
 
@@ -227,7 +250,18 @@ private fun ReportContent(
         StreakCard(stringResource(Res.string.report_best_streak), state.bestStreak, VxIcons.Award, state.bestStreakEnd?.let { "Achieved $it" } ?: stringResource(Res.string.report_your_record_so_far), Modifier.weight(1f))
     }
     Spacer(Modifier.height(VxSpace.lg))
+}
 
+/** Most consistent and needing attention, areas, patterns, summary, reflection and goals. */
+@Composable
+private fun ReportDetailCards(
+    state: ReportUiState,
+    onWhy: () -> Unit,
+    onReflection: () -> Unit,
+    onAddGoal: () -> Unit,
+    onDeleteGoal: (String) -> Unit
+) {
+    val colors = LuminaTheme.colors
     if (state.mostConsistent.isNotEmpty()) {
         VxCard {
             SectionLabel(stringResource(Res.string.report_most_consistent))

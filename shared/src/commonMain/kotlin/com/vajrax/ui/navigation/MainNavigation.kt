@@ -1,6 +1,8 @@
 package com.vajrax.ui.navigation
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -8,17 +10,20 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Snackbar
@@ -33,6 +38,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,8 +58,14 @@ import com.vajrax.presentation.mvi.MviViewModel
 import com.vajrax.resources.*
 import com.vajrax.ui.ads.rememberBreakAd
 import com.vajrax.ui.components.FloatingPillNavBar
+import com.vajrax.ui.components.FloatingPillNavRail
+import com.vajrax.ui.components.NavRailWidth
+import com.vajrax.ui.designsystem.CenteredPane
+import com.vajrax.ui.designsystem.LocalNavClearance
 import com.vajrax.ui.designsystem.LocalReminderAccess
 import com.vajrax.ui.designsystem.LocalVxSnackbar
+import com.vajrax.ui.designsystem.RailMinWidth
+import com.vajrax.ui.designsystem.ReadableWidth
 import com.vajrax.ui.designsystem.ReminderAccess
 import com.vajrax.ui.features.account.AccountEffect
 import com.vajrax.ui.features.account.AccountIntent
@@ -92,6 +104,7 @@ import com.vajrax.ui.features.today.TodayScreen
 import com.vajrax.ui.features.today.TodayViewModel
 import com.vajrax.ui.theme.LuminaTheme
 import com.vajrax.ui.theme.VxShape
+import com.vajrax.ui.theme.VxSpace
 import com.vajrax.ui.utils.PlatformBackHandler
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -154,11 +167,30 @@ private fun NavDestination.isDrillIn(): Boolean =
         hasRoute(RoutineRoute::class) || hasRoute(HabitRoute::class) || hasRoute(LegalRoute::class) ||
         hasRoute(AccountRoute::class)
 
+/** Room a top-level screen leaves for the rail on its left (rail plus its margin to the screen edge). */
+private val RailSpace = NavRailWidth + 16.dp
+
+/** Where a top-level screen starts: after the rail on large screens, at the edge on phones. */
+private val LocalTabStartInset = staticCompositionLocalOf { 0.dp }
+
+/** A top-level (tab) screen, at most [maxWidth] wide and centred in the room next to the rail. */
+@Composable
+private fun TabPane(
+    startInset: Dp = LocalTabStartInset.current,
+    maxWidth: Dp = Dp.Unspecified,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(Modifier.fillMaxSize().padding(start = startInset), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.widthIn(max = maxWidth).fillMaxSize(), content = content)
+    }
+}
+
 /**
- * Apps targeting API 36 can't lock orientation on tablets and unfolded foldables, so wide
- * windows get a centred phone-width column instead of stretched cards and lists.
+ * Any other screen (details, editors, onboarding): one readable column, centred on large screens.
+ * Apps targeting API 36 can't lock orientation on tablets and unfolded foldables.
  */
-private val MaxContentWidth = 640.dp
+@Composable
+private fun PagePane(content: @Composable BoxScope.() -> Unit) = CenteredPane(ReadableWidth, content = content)
 
 private const val PUSH_MS = 260
 private const val LEAVE_MS = 180
@@ -296,230 +328,301 @@ fun MainNavigation(appViewModel: AppViewModel) {
         }
     )
 
+    // The focus timer is a full-screen moment: hide the nav so it never covers its buttons.
+    val todayState by todayVm.uiState.collectAsStateWithLifecycle()
+    val timerOpen = currentTab == NavTabType.HOME && todayState.timer != null
+    val systemNavBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     CompositionLocalProvider(LocalVxSnackbar provides snackbarHost, LocalReminderAccess provides reminderAccess) {
         // Horizontal safe area (landscape navigation bar, display cutouts); vertical insets are per screen.
-        Box(
+        BoxWithConstraints(
             Modifier.fillMaxSize().background(colors.background)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
         ) {
-            NavHost(
-                navController = navController,
-                startDestination = SplashRoute,
-                modifier = Modifier.align(Alignment.TopCenter).fillMaxHeight().widthIn(max = MaxContentWidth).fillMaxWidth()
-                    .onGloballyPositioned { contentOrigin = it.positionInRoot() }
-                    // Record the screen so the glass nav bar can frost what is behind it.
-                    .drawWithContent {
-                        backdrop.record { this@drawWithContent.drawContent() }
-                        drawLayer(backdrop)
-                    },
-                enterTransition = {
-                    if (targetState.destination.isDrillIn()) {
-                        slideInHorizontally(tween(PUSH_MS, easing = FastOutSlowInEasing)) { it / 3 } + fadeIn(tween(PUSH_MS))
-                    } else fadeIn(tween(180))
-                },
-                exitTransition = {
-                    if (targetState.destination.isDrillIn()) {
-                        slideOutHorizontally(tween(PUSH_MS, easing = FastOutSlowInEasing)) { -it / 8 } + fadeOut(tween(LEAVE_MS))
-                    } else fadeOut(tween(120))
-                },
-                popEnterTransition = {
-                    if (initialState.destination.isDrillIn()) {
-                        slideInHorizontally(tween(PUSH_MS, easing = FastOutSlowInEasing)) { -it / 8 } + fadeIn(tween(PUSH_MS))
-                    } else fadeIn(tween(180))
-                },
-                popExitTransition = {
-                    if (initialState.destination.isDrillIn()) {
-                        slideOutHorizontally(tween(LEAVE_MS, easing = FastOutSlowInEasing)) { it / 3 } + fadeOut(tween(LEAVE_MS))
-                    } else fadeOut(tween(120))
-                }
+            // Tablets and unfolded foldables: a rail at the left edge instead of the bottom bar.
+            val rail = maxWidth >= RailMinWidth
+            CompositionLocalProvider(
+                LocalTabStartInset provides if (rail) RailSpace else 0.dp,
+                LocalNavClearance provides if (rail) systemNavBar + VxSpace.xl else VxSpace.navClearance
             ) {
-                composable<SplashRoute> {
-                    SplashScreen(appState.startRoute, appState.startupError, onRetry = appViewModel::retryStart) { route ->
-                        navController.resetTo(
-                            when {
-                                // The web decides after the session check and first download (see AccountDestination).
-                                platform.requiresAccount -> AccountRoute(gate = true)
-                                route == "home" -> HomeRoute
-                                else -> OnboardingRoute
-                            }
-                        )
-                    }
-                }
-                composable<OnboardingRoute> {
-                    val state by onboardingVm.uiState.collectAsStateWithLifecycle()
-                    PlatformBackHandler(enabled = state.step != OnboardingStep.WELCOME) {
-                        onboardingVm.sendIntent(OnboardingIntent.Back)
-                    }
-                    OnboardingScreen(
-                        state = state,
-                        recommended = remember(state.templates, state.goals, state.morningMinutes) { onboardingVm.recommended(state) },
-                        onIntent = onboardingVm::sendIntent,
-                        onOpenTemplate = { id -> navController.navigate(TemplateRoute(id, fromOnboarding = true)) },
-                        onUseTemplate = { id -> navController.navigate(CustomizeRoute(id, fromOnboarding = true)) },
-                        onOpenLegal = { doc -> navController.navigate(LegalRoute(doc.name)) },
-                        onSignIn = if (accountState.available) {
-                            { navController.navigate(AccountRoute(AuthMode.SIGN_IN.name, fromOnboarding = true)) }
-                        } else {
-                            null
-                        }
-                    )
-                }
-                composable<HomeRoute> {
-                    if (loadErrorShown(todayVm)) return@composable
-                    val state by todayVm.uiState.collectAsStateWithLifecycle()
-                    TodayScreen(
-                        state = state,
-                        effects = todayVm.effect,
-                        onIntent = todayVm::sendIntent,
-                        onOpenDiscover = { navController.switchTab(DiscoverRoute) },
-                        onOpenRoutine = { navController.navigate(RoutineRoute()) },
-                        onAddHabit = { navController.navigate(RoutineRoute(add = true)) },
-                        onOpenHabit = { navController.navigate(HabitRoute(it)) },
-                        onOpenReport = { navController.switchTab(ReportRoute) },
-                        onWeeklyReview = {
-                            reportVm.sendIntent(com.vajrax.ui.features.report.ReportIntent.StartWeeklyReview)
-                            navController.switchTab(ReportRoute)
+                NavHost(
+                    navController = navController,
+                    startDestination = SplashRoute,
+                    modifier = Modifier.fillMaxSize()
+                        .onGloballyPositioned { contentOrigin = it.positionInRoot() }
+                        // Record the screen so the glass nav bar can frost what is behind it.
+                        .drawWithContent {
+                            backdrop.record { this@drawWithContent.drawContent() }
+                            drawLayer(backdrop)
                         },
-                        openRequest = openHabitRequest,
-                        onOpenRequestHandled = platform::consumeOpenHabitRequest
-                    )
-                }
-                composable<CalendarRoute> {
-                    if (loadErrorShown(calendarVm)) return@composable
-                    val state by calendarVm.uiState.collectAsStateWithLifecycle()
-                    CalendarScreen(state, calendarVm.effect, calendarVm::sendIntent, onOpenDiscover = { navController.switchTab(DiscoverRoute) })
-                }
-                composable<DiscoverRoute> {
-                    if (loadErrorShown(discoverVm)) return@composable
-                    val state by discoverVm.uiState.collectAsStateWithLifecycle()
-                    DiscoverScreen(
-                        state = state,
-                        onIntent = discoverVm::sendIntent,
-                        onOpenTemplate = { navController.navigate(TemplateRoute(it)) },
-                        onUseTemplate = { navController.navigate(CustomizeRoute(it)) },
-                        onCreateTemplate = { navController.navigate(BuilderRoute()) }
-                    )
-                }
-                composable<ReportRoute> {
-                    if (loadErrorShown(reportVm)) return@composable
-                    val state by reportVm.uiState.collectAsStateWithLifecycle()
-                    ReportScreen(state, reportVm.effect, reportVm::sendIntent, onOpenDiscover = { navController.switchTab(DiscoverRoute) })
-                }
-                composable<ProfileRoute> {
-                    if (loadErrorShown(profileVm)) return@composable
-                    val state by profileVm.uiState.collectAsStateWithLifecycle()
-                    ProfileScreen(
-                        state = state,
-                        effects = profileVm.effect,
-                        onIntent = profileVm::sendIntent,
-                        onViewRoutine = { navController.navigate(RoutineRoute()) },
-                        onChangeTemplate = { navController.switchTab(DiscoverRoute) },
-                        onCreateTemplate = { navController.navigate(BuilderRoute()) },
-                        onEditTemplate = { navController.navigate(BuilderRoute(it)) },
-                        onUseTemplate = { navController.navigate(CustomizeRoute(it)) },
-                        onOpenLegal = { doc -> navController.navigate(LegalRoute(doc.name)) },
-                        onDataWiped = {
-                            appViewModel.resetToOnboarding()
-                            onboardingVm.sendIntent(OnboardingIntent.Restart)
-                            navController.resetTo(OnboardingRoute)
-                        },
-                        accountSection = if (accountState.available) {
-                            {
-                                AccountSection(
-                                    state = accountState,
-                                    effects = accountVm.effect,
-                                    onIntent = accountVm::sendIntent,
-                                    onOpenAccount = { mode -> navController.navigate(AccountRoute(mode.name)) }
+                    enterTransition = {
+                        if (targetState.destination.isDrillIn()) {
+                            slideInHorizontally(tween(PUSH_MS, easing = FastOutSlowInEasing)) { it / 3 } + fadeIn(tween(PUSH_MS))
+                        } else fadeIn(tween(180))
+                    },
+                    exitTransition = {
+                        if (targetState.destination.isDrillIn()) {
+                            slideOutHorizontally(tween(PUSH_MS, easing = FastOutSlowInEasing)) { -it / 8 } + fadeOut(tween(LEAVE_MS))
+                        } else fadeOut(tween(120))
+                    },
+                    popEnterTransition = {
+                        if (initialState.destination.isDrillIn()) {
+                            slideInHorizontally(tween(PUSH_MS, easing = FastOutSlowInEasing)) { -it / 8 } + fadeIn(tween(PUSH_MS))
+                        } else fadeIn(tween(180))
+                    },
+                    popExitTransition = {
+                        if (initialState.destination.isDrillIn()) {
+                            slideOutHorizontally(tween(LEAVE_MS, easing = FastOutSlowInEasing)) { it / 3 } + fadeOut(tween(LEAVE_MS))
+                        } else fadeOut(tween(120))
+                    }
+                ) {
+                    composable<SplashRoute> {
+                        PagePane {
+                            SplashScreen(appState.startRoute, appState.startupError, onRetry = appViewModel::retryStart) { route ->
+                                navController.resetTo(
+                                    when {
+                                        // The web decides after the session check and first download (see AccountDestination).
+                                        platform.requiresAccount -> AccountRoute(gate = true)
+                                        route == "home" -> HomeRoute
+                                        else -> OnboardingRoute
+                                    }
                                 )
                             }
-                        } else {
-                            null
-                        },
-                        accountSignedIn = accountState.signedIn,
-                        onClearDeviceAndSignOut = { accountVm.sendIntent(AccountIntent.SignOut(removeLocalData = true)) },
-                        onRenameAccount = { accountVm.sendIntent(AccountIntent.Rename(it)) }
-                    )
-                }
-                composable<TemplateRoute> { backStack ->
-                    val route = backStack.toRoute<TemplateRoute>()
-                    LaunchedEffect(route.id) { activationVm.sendIntent(ActivationIntent.Load(route.id)) }
-                    val state by activationVm.uiState.collectAsStateWithLifecycle()
-                    TemplateDetailScreen(
-                        state = state,
-                        onBack = { navController.popBackStack() },
-                        onUse = { navController.navigate(CustomizeRoute(route.id, route.fromOnboarding)) }
-                    )
-                }
-                composable<CustomizeRoute> { backStack ->
-                    val route = backStack.toRoute<CustomizeRoute>()
-                    LaunchedEffect(route.id) { activationVm.sendIntent(ActivationIntent.Load(route.id)) }
-                    // Load the break ad only when a break is near, so it is fresh and rarely wasted.
-                    LaunchedEffect(route.id) { if (!route.fromOnboarding) breakAd.prepare() }
-                    val state by activationVm.uiState.collectAsStateWithLifecycle()
-                    CustomizeScreen(
-                        state,
-                        activationVm::sendIntent,
-                        onBack = { navController.popBackStack() },
-                        onRetry = { activationVm.sendIntent(ActivationIntent.Load(route.id)) }
-                    )
-                }
-                composable<BuilderRoute> { backStack ->
-                    val route = backStack.toRoute<BuilderRoute>()
-                    val vm = rememberScreenViewModel(route.id) { koin.get<TemplateBuilderViewModel> { parametersOf(route.id) } }
-                    if (loadErrorShown(vm)) return@composable
-                    val state by vm.uiState.collectAsStateWithLifecycle()
-                    TemplateBuilderScreen(
-                        state = state,
-                        effects = vm.effect,
-                        onIntent = vm::sendIntent,
-                        onBack = { navController.popBackStack() },
-                        onSaved = { id, published ->
-                            navController.popBackStack()
-                            if (published) {
-                                navController.navigate(TemplateRoute(id))
-                            } else {
-                                uiScope.launch { snackbarHost.showSnackbar(draftSavedMessage) }
-                            }
                         }
-                    )
-                }
-                composable<RoutineRoute> { backStack ->
-                    val route = backStack.toRoute<RoutineRoute>()
-                    val vm = rememberScreenViewModel(Unit) { koin.get<RoutineViewModel>() }
-                    val state by vm.uiState.collectAsStateWithLifecycle()
-                    RoutineScreen(
-                        state = state,
-                        effects = vm.effect,
-                        onIntent = vm::sendIntent,
-                        onBack = { navController.popBackStack() },
-                        onOpenHabit = { navController.navigate(HabitRoute(it)) },
-                        onChangeTemplate = { navController.switchTab(DiscoverRoute) },
-                        startAdding = route.add
-                    )
-                }
-                composable<AccountRoute> { backStack ->
-                    val route = backStack.toRoute<AccountRoute>()
-                    AccountDestination(route, accountState, accountVm, navController, koin.get())
-                }
-                composable<LegalRoute> { backStack ->
-                    val route = backStack.toRoute<LegalRoute>()
-                    LegalScreen(LegalDoc.of(route.doc), onBack = { navController.popBackStack() })
-                }
-                composable<HabitRoute> { backStack ->
-                    val route = backStack.toRoute<HabitRoute>()
-                    val vm = rememberScreenViewModel(route.id) { koin.get<HabitDetailViewModel> { parametersOf(route.id) } }
-                    val state by vm.uiState.collectAsStateWithLifecycle()
-                    HabitDetailScreen(state, vm.effect, vm::sendIntent, onBack = { navController.popBackStack() })
+                    }
+                    composable<OnboardingRoute> {
+                        PagePane {
+                            val state by onboardingVm.uiState.collectAsStateWithLifecycle()
+                            PlatformBackHandler(enabled = state.step != OnboardingStep.WELCOME) {
+                                onboardingVm.sendIntent(OnboardingIntent.Back)
+                            }
+                            OnboardingScreen(
+                                state = state,
+                                recommended = remember(state.templates, state.goals, state.morningMinutes) {
+                                    onboardingVm.recommended(state)
+                                },
+                                onIntent = onboardingVm::sendIntent,
+                                onOpenTemplate = { id -> navController.navigate(TemplateRoute(id, fromOnboarding = true)) },
+                                onUseTemplate = { id -> navController.navigate(CustomizeRoute(id, fromOnboarding = true)) },
+                                onOpenLegal = { doc -> navController.navigate(LegalRoute(doc.name)) },
+                                onSignIn = if (accountState.available) {
+                                    { navController.navigate(AccountRoute(AuthMode.SIGN_IN.name, fromOnboarding = true)) }
+                                } else {
+                                    null
+                                }
+                            )
+                        }
+                    }
+                    composable<HomeRoute> {
+                        // The focus timer covers the whole window: Home widens smoothly as the rail leaves.
+                        val homeInset by animateDpAsState(
+                            if (timerOpen) 0.dp else LocalTabStartInset.current,
+                            tween(PUSH_MS, easing = FastOutSlowInEasing),
+                            label = "homeInset"
+                        )
+                        TabPane(startInset = homeInset) {
+                            if (loadErrorShown(todayVm)) return@TabPane
+                            val state by todayVm.uiState.collectAsStateWithLifecycle()
+                            TodayScreen(
+                                state = state,
+                                effects = todayVm.effect,
+                                onIntent = todayVm::sendIntent,
+                                onOpenDiscover = { navController.switchTab(DiscoverRoute) },
+                                onOpenRoutine = { navController.navigate(RoutineRoute()) },
+                                onAddHabit = { navController.navigate(RoutineRoute(add = true)) },
+                                onOpenHabit = { navController.navigate(HabitRoute(it)) },
+                                onOpenReport = { navController.switchTab(ReportRoute) },
+                                onWeeklyReview = {
+                                    reportVm.sendIntent(com.vajrax.ui.features.report.ReportIntent.StartWeeklyReview)
+                                    navController.switchTab(ReportRoute)
+                                },
+                                openRequest = openHabitRequest,
+                                onOpenRequestHandled = platform::consumeOpenHabitRequest
+                            )
+                        }
+                    }
+                    composable<CalendarRoute> {
+                        TabPane {
+                            if (loadErrorShown(calendarVm)) return@TabPane
+                            val state by calendarVm.uiState.collectAsStateWithLifecycle()
+                            CalendarScreen(state, calendarVm.effect, calendarVm::sendIntent, onOpenDiscover = { navController.switchTab(DiscoverRoute) })
+                        }
+                    }
+                    composable<DiscoverRoute> {
+                        TabPane {
+                            if (loadErrorShown(discoverVm)) return@TabPane
+                            val state by discoverVm.uiState.collectAsStateWithLifecycle()
+                            DiscoverScreen(
+                                state = state,
+                                onIntent = discoverVm::sendIntent,
+                                onOpenTemplate = { navController.navigate(TemplateRoute(it)) },
+                                onUseTemplate = { navController.navigate(CustomizeRoute(it)) },
+                                onCreateTemplate = { navController.navigate(BuilderRoute()) }
+                            )
+                        }
+                    }
+                    composable<ReportRoute> {
+                        TabPane {
+                            if (loadErrorShown(reportVm)) return@TabPane
+                            val state by reportVm.uiState.collectAsStateWithLifecycle()
+                            ReportScreen(
+                                state,
+                                reportVm.effect,
+                                reportVm::sendIntent,
+                                onOpenDiscover = { navController.switchTab(DiscoverRoute) }
+                            )
+                        }
+                    }
+                    composable<ProfileRoute> {
+                        TabPane(maxWidth = ReadableWidth) {
+                            if (loadErrorShown(profileVm)) return@TabPane
+                            val state by profileVm.uiState.collectAsStateWithLifecycle()
+                            ProfileScreen(
+                                state = state,
+                                effects = profileVm.effect,
+                                onIntent = profileVm::sendIntent,
+                                onViewRoutine = { navController.navigate(RoutineRoute()) },
+                                onChangeTemplate = { navController.switchTab(DiscoverRoute) },
+                                onCreateTemplate = { navController.navigate(BuilderRoute()) },
+                                onEditTemplate = { navController.navigate(BuilderRoute(it)) },
+                                onUseTemplate = { navController.navigate(CustomizeRoute(it)) },
+                                onOpenLegal = { doc -> navController.navigate(LegalRoute(doc.name)) },
+                                onDataWiped = {
+                                    appViewModel.resetToOnboarding()
+                                    onboardingVm.sendIntent(OnboardingIntent.Restart)
+                                    navController.resetTo(OnboardingRoute)
+                                },
+                                accountSection = if (accountState.available) {
+                                    {
+                                        AccountSection(
+                                            state = accountState,
+                                            effects = accountVm.effect,
+                                            onIntent = accountVm::sendIntent,
+                                            onOpenAccount = { mode -> navController.navigate(AccountRoute(mode.name)) }
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                                accountSignedIn = accountState.signedIn,
+                                onClearDeviceAndSignOut = { accountVm.sendIntent(AccountIntent.SignOut(removeLocalData = true)) },
+                                onRenameAccount = { accountVm.sendIntent(AccountIntent.Rename(it)) }
+                            )
+                        }
+                    }
+                    composable<TemplateRoute> { backStack ->
+                        PagePane {
+                            val route = backStack.toRoute<TemplateRoute>()
+                            LaunchedEffect(route.id) { activationVm.sendIntent(ActivationIntent.Load(route.id)) }
+                            val state by activationVm.uiState.collectAsStateWithLifecycle()
+                            TemplateDetailScreen(
+                                state = state,
+                                onBack = { navController.popBackStack() },
+                                onUse = { navController.navigate(CustomizeRoute(route.id, route.fromOnboarding)) }
+                            )
+                        }
+                    }
+                    composable<CustomizeRoute> { backStack ->
+                        PagePane {
+                            val route = backStack.toRoute<CustomizeRoute>()
+                            LaunchedEffect(route.id) { activationVm.sendIntent(ActivationIntent.Load(route.id)) }
+                            // Load the break ad only when a break is near, so it is fresh and rarely wasted.
+                            LaunchedEffect(route.id) { if (!route.fromOnboarding) breakAd.prepare() }
+                            val state by activationVm.uiState.collectAsStateWithLifecycle()
+                            CustomizeScreen(
+                                state,
+                                activationVm::sendIntent,
+                                onBack = { navController.popBackStack() },
+                                onRetry = { activationVm.sendIntent(ActivationIntent.Load(route.id)) }
+                            )
+                        }
+                    }
+                    composable<BuilderRoute> { backStack ->
+                        PagePane {
+                            val route = backStack.toRoute<BuilderRoute>()
+                            val vm = rememberScreenViewModel(route.id) { koin.get<TemplateBuilderViewModel> { parametersOf(route.id) } }
+                            if (loadErrorShown(vm)) return@PagePane
+                            val state by vm.uiState.collectAsStateWithLifecycle()
+                            TemplateBuilderScreen(
+                                state = state,
+                                effects = vm.effect,
+                                onIntent = vm::sendIntent,
+                                onBack = { navController.popBackStack() },
+                                onSaved = { id, published ->
+                                    navController.popBackStack()
+                                    if (published) {
+                                        navController.navigate(TemplateRoute(id))
+                                    } else {
+                                        uiScope.launch { snackbarHost.showSnackbar(draftSavedMessage) }
+                                    }
+                                }
+                            )
+                        }
+                    }
+                    composable<RoutineRoute> { backStack ->
+                        PagePane {
+                            val route = backStack.toRoute<RoutineRoute>()
+                            val vm = rememberScreenViewModel(Unit) { koin.get<RoutineViewModel>() }
+                            val state by vm.uiState.collectAsStateWithLifecycle()
+                            RoutineScreen(
+                                state = state,
+                                effects = vm.effect,
+                                onIntent = vm::sendIntent,
+                                onBack = { navController.popBackStack() },
+                                onOpenHabit = { navController.navigate(HabitRoute(it)) },
+                                onChangeTemplate = { navController.switchTab(DiscoverRoute) },
+                                startAdding = route.add
+                            )
+                        }
+                    }
+                    composable<AccountRoute> { backStack ->
+                        PagePane {
+                            val route = backStack.toRoute<AccountRoute>()
+                            AccountDestination(route, accountState, accountVm, navController, koin.get())
+                        }
+                    }
+                    composable<LegalRoute> { backStack ->
+                        PagePane {
+                            val route = backStack.toRoute<LegalRoute>()
+                            LegalScreen(LegalDoc.of(route.doc), onBack = { navController.popBackStack() })
+                        }
+                    }
+                    composable<HabitRoute> { backStack ->
+                        PagePane {
+                            val route = backStack.toRoute<HabitRoute>()
+                            val vm = rememberScreenViewModel(route.id) { koin.get<HabitDetailViewModel> { parametersOf(route.id) } }
+                            val state by vm.uiState.collectAsStateWithLifecycle()
+                            HabitDetailScreen(state, vm.effect, vm::sendIntent, onBack = { navController.popBackStack() })
+                        }
+                    }
                 }
             }
 
-            // The focus timer is a full-screen moment: hide the nav so it never covers its buttons.
-            val todayState by todayVm.uiState.collectAsStateWithLifecycle()
-            val timerOpen = currentTab == NavTabType.HOME && todayState.timer != null
-            Column(Modifier.align(Alignment.BottomCenter).widthIn(max = MaxContentWidth)) {
+            val navShown = currentTab != null && !timerOpen
+            AnimatedVisibility(
+                visible = rail && navShown,
+                // Inside the status and navigation bars; in a short window the rail scrolls.
+                modifier = Modifier.align(Alignment.CenterStart)
+                    .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Vertical))
+                    .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
+                enter = fadeIn(tween(180)) + slideInHorizontally(tween(PUSH_MS, easing = FastOutSlowInEasing)) { -it / 2 },
+                exit = fadeOut(tween(120))
+            ) {
+                FloatingPillNavRail(
+                    tabs = tabs,
+                    currentType = currentTab,
+                    onTabSelected = { navController.switchTab(it.route) }
+                )
+            }
+            Column(
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(start = if (rail && navShown) RailSpace else 0.dp)
+                    .widthIn(max = ReadableWidth)
+            ) {
                 SnackbarHost(
                     hostState = snackbarHost,
-                    modifier = Modifier.padding(horizontal = 16.dp).then(if (currentTab == null || timerOpen) Modifier.navigationBarsPadding() else Modifier)
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                        .then(if (!navShown || rail) Modifier.navigationBarsPadding() else Modifier)
                 ) { data ->
                     Snackbar(
                         snackbarData = data,
@@ -529,7 +632,7 @@ fun MainNavigation(appViewModel: AppViewModel) {
                         shape = VxShape.control
                     )
                 }
-                if (currentTab != null && !timerOpen) {
+                if (navShown && !rail) {
                     FloatingPillNavBar(
                         tabs = tabs,
                         currentType = currentTab,

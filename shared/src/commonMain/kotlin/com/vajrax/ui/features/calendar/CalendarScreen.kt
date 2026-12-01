@@ -63,48 +63,55 @@ fun CalendarScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding()) {
-        Spacer(Modifier.height(VxSpace.lg))
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = VxSpace.gutter),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ScreenTitle(stringResource(Res.string.calendar_calendar), Modifier.weight(1f))
-            SegmentedToggle(
-                options = listOf(stringResource(Res.string.today_week), stringResource(Res.string.calendar_month)),
-                selectedIndex = state.mode.ordinal,
-                onSelect = { onIntent(CalendarIntent.SetMode(CalendarMode.entries[it])) }
-            )
-        }
-        Spacer(Modifier.height(VxSpace.lg))
-
+    BoxWithConstraints(Modifier.fillMaxSize().background(colors.background)) {
+        // Wide landscape windows (tablets): the month and the chosen day side by side.
+        val sideBySide = twoPanes(maxWidth, maxHeight)
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = VxSpace.lg)
+            Modifier.align(Alignment.TopCenter).widthIn(max = if (sideBySide) CALENDAR_WIDE_MAX_WIDTH else ReadableWidth)
+                .fillMaxSize().statusBarsPadding()
         ) {
-            if (state.isLoading) {
-                LoadingSkeleton()
-            } else if (!state.hasTracker && state.rows.isEmpty()) {
-                EmptyState(VxIcons.Calendar, stringResource(Res.string.calendar_your_calendar_is_empty), stringResource(Res.string.calendar_start_a_routine_to_see), actionLabel = stringResource(Res.string.today_choose_a_template), onAction = onOpenDiscover)
-            } else if (state.mode == CalendarMode.WEEK) {
-                WeekMatrix(
-                    state = state,
-                    onIntent = onIntent,
-                    onPastTap = { scope.launch { snackbar.showSnackbar(getString(Res.string.calendar_long_press_to_correct_a)) } },
-                    onPastLongPress = { cell, title -> correction = cell to title }
+            Spacer(Modifier.height(VxSpace.lg))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = VxSpace.gutter),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ScreenTitle(stringResource(Res.string.calendar_calendar), Modifier.weight(1f))
+                SegmentedToggle(
+                    options = listOf(stringResource(Res.string.today_week), stringResource(Res.string.calendar_month)),
+                    selectedIndex = state.mode.ordinal,
+                    onSelect = { onIntent(CalendarIntent.SetMode(CalendarMode.entries[it])) }
                 )
-                Spacer(Modifier.height(VxSpace.md))
-                Legend(
-                    listOf(
-                        LegendItem(colors.primary, stringResource(Res.string.calendar_done_today), filled = true),
-                        LegendItem(colors.outline, stringResource(Res.string.calendar_done), filled = false, check = true),
-                        LegendItem(colors.outline, stringResource(Res.string.calendar_missed), filled = false, minus = true),
-                        LegendItem(colors.outlineVariant, stringResource(Res.string.calendar_upcoming), filled = false)
-                    )
-                )
-            } else {
-                MonthView(state, onIntent)
             }
-            Spacer(Modifier.height(VxSpace.navClearance))
+            Spacer(Modifier.height(VxSpace.lg))
+
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = VxSpace.lg)
+            ) {
+                if (state.isLoading) {
+                    LoadingSkeleton()
+                } else if (!state.hasTracker && state.rows.isEmpty()) {
+                    EmptyState(VxIcons.Calendar, stringResource(Res.string.calendar_your_calendar_is_empty), stringResource(Res.string.calendar_start_a_routine_to_see), actionLabel = stringResource(Res.string.today_choose_a_template), onAction = onOpenDiscover)
+                } else if (state.mode == CalendarMode.WEEK) {
+                    WeekMatrix(
+                        state = state,
+                        onIntent = onIntent,
+                        onPastTap = { scope.launch { snackbar.showSnackbar(getString(Res.string.calendar_long_press_to_correct_a)) } },
+                        onPastLongPress = { cell, title -> correction = cell to title }
+                    )
+                    Spacer(Modifier.height(VxSpace.md))
+                    Legend(
+                        listOf(
+                            LegendItem(colors.primary, stringResource(Res.string.calendar_done_today), filled = true),
+                            LegendItem(colors.outline, stringResource(Res.string.calendar_done), filled = false, check = true),
+                            LegendItem(colors.outline, stringResource(Res.string.calendar_missed), filled = false, minus = true),
+                            LegendItem(colors.outlineVariant, stringResource(Res.string.calendar_upcoming), filled = false)
+                        )
+                    )
+                } else {
+                    MonthView(state, onIntent, sideBySide)
+                }
+                Spacer(Modifier.height(LocalNavClearance.current))
+            }
         }
     }
 
@@ -212,6 +219,9 @@ private val COMPACT_MATRIX_MIN_WIDTH = 356.dp
  * WIDE: icon, name, five 48 dp days. COMPACT (most 390–455 dp phones): the same row without the
  * icon, names on up to two lines. STACKED (narrower phones): the name above a full-width row of days.
  */
+/** Calendar width in wide landscape windows: room for the month and the day card side by side. */
+private val CALENDAR_WIDE_MAX_WIDTH = 960.dp
+
 private enum class MatrixLayout { WIDE, COMPACT, STACKED }
 
 @Composable
@@ -363,7 +373,22 @@ private fun Legend(items: List<LegendItem>) {
 }
 
 @Composable
-private fun MonthView(state: CalendarUiState, onIntent: (CalendarIntent) -> Unit) {
+private fun MonthView(state: CalendarUiState, onIntent: (CalendarIntent) -> Unit, sideBySide: Boolean) {
+    if (sideBySide) {
+        Row(horizontalArrangement = Arrangement.spacedBy(VxSpace.lg)) {
+            Column(Modifier.weight(1.25f)) { MonthGridCard(state, onIntent) }
+            Column(Modifier.weight(1f)) { DayCard(state) }
+        }
+    } else {
+        MonthGridCard(state, onIntent)
+        Spacer(Modifier.height(VxSpace.lg))
+        DayCard(state)
+    }
+}
+
+/** The month as a heat map, with month switching and the legend. */
+@Composable
+private fun MonthGridCard(state: CalendarUiState, onIntent: (CalendarIntent) -> Unit) {
     val colors = LuminaTheme.colors
     VxCard(elevated = true) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -401,7 +426,12 @@ private fun MonthView(state: CalendarUiState, onIntent: (CalendarIntent) -> Unit
             }
         }
     }
-    Spacer(Modifier.height(VxSpace.lg))
+}
+
+/** The selected day: what was scheduled and how each habit went. */
+@Composable
+private fun DayCard(state: CalendarUiState) {
+    val colors = LuminaTheme.colors
     VxCard {
         Text(state.selectedLabel, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
         val s = state.selectedStats

@@ -6,8 +6,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +33,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vajrax.ui.designsystem.VxHaptic
 import com.vajrax.ui.designsystem.VxIcons
@@ -111,6 +115,56 @@ fun FloatingPillNavBar(
     }
 }
 
+/** Width of [FloatingPillNavRail]; screens next to it start after this plus its margins. */
+val NavRailWidth = 84.dp
+
+/**
+ * The same glass pill standing upright at the left edge, used in windows at least
+ * [com.vajrax.ui.designsystem.RailMinWidth] wide (tablets, unfolded foldables), where a bottom bar
+ * would be far from the hands holding the device. It sits beside the content, not over it, so
+ * there is nothing to frost and the tint is opaque.
+ */
+@Composable
+fun FloatingPillNavRail(
+    tabs: List<NavTabItem>,
+    currentType: NavTabType?,
+    onTabSelected: (NavTabItem) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LuminaTheme.colors
+    val dark = colors.isDark
+    val shape = RoundedCornerShape(28.dp)
+    val tint = if (dark) Color(0xFF161E2C).copy(alpha = 0.94f) else Color.White.copy(alpha = 0.94f)
+    val sheen = Color.White.copy(alpha = if (dark) 0.14f else 0.6f)
+    val edge = if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFE5E7EB).copy(alpha = 0.9f)
+    Column(
+        modifier = modifier
+            .width(NavRailWidth)
+            .tiltShadow(shape, com.vajrax.platform.LocalDeviceTilt.current, elevation = 14.dp, dark = dark)
+            .clip(shape)
+            .drawBehind {
+                drawRect(tint)
+                drawRect(Brush.verticalGradient(0f to sheen, 0.12f to Color.Transparent))
+            }
+            .border(1.dp, edge, shape)
+            // A short window (split screen) scrolls the rail instead of clipping its first and last tabs.
+            .verticalScroll(rememberScrollState())
+            .padding(6.dp)
+            .selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        tabs.forEach { tab ->
+            NavItem(
+                tab = tab,
+                selected = tab.type == currentType,
+                onClick = { onTabSelected(tab) },
+                modifier = Modifier.fillMaxWidth().height(64.dp)
+            )
+        }
+    }
+}
+
 @Composable
 private fun NavItem(tab: NavTabItem, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val colors = LuminaTheme.colors
@@ -141,7 +195,9 @@ private fun NavItem(tab: NavTabItem, selected: Boolean, onClick: () -> Unit, mod
         Text(
             tab.labelRes?.let { stringResource(it) } ?: tab.label,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
-            color = tint
+            color = tint,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

@@ -301,7 +301,7 @@ fun ProfileScreen(
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant
         )
-        Spacer(Modifier.height(VxSpace.navClearance))
+        Spacer(Modifier.height(LocalNavClearance.current))
     }
 
     if (editProfile) {
