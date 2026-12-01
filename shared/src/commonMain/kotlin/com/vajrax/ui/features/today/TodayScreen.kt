@@ -407,7 +407,13 @@ private fun RoutineHeader(
             Text(state.trackerName, style = MaterialTheme.typography.titleLarge, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val left = state.totalCount - state.doneCount
             if (state.totalCount > 0) {
-                Text(if (left > 0) stringResource(Res.string.today_left_fmt, left) else stringResource(Res.string.today_all_done), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                Text(
+                    if (left > 0) stringResource(Res.string.today_left_fmt, left) else stringResource(Res.string.today_all_done),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
         if (showViewToggle && state.items.isNotEmpty()) {
@@ -421,6 +427,15 @@ private fun RoutineHeader(
         RoundIconButton(VxIcons.Pencil, stringResource(Res.string.today_edit_routine), onClick = onOpenRoutine)
     }
 }
+
+/** Room the dial view keeps for the routine header and its spacing above the dial. */
+private val DIAL_HEADER_ROOM = 84.dp
+
+/** HabitDial height minus half its width (top room, enlarged hole, hub and the button row). */
+private val DIAL_EXTRA_HEIGHT = 104.dp
+
+/** Narrowest dial still drawn; below this the column scrolls instead. */
+private val DIAL_MIN_WIDTH = 260.dp
 
 /** Height the "Ad-free day" strip needs under the dial (its 16 dp top gap included). */
 private val REWARD_OFFER_HEIGHT = 84.dp
@@ -451,7 +466,12 @@ private fun DialSection(
                 onClick = onWatchRewarded
             )
         }
-        val dial = @Composable {
+        // The dial is (its width / 2 + 104 dp) tall. On short phones (16:9) it is made narrower so the
+        // header, the dial and its Snooze / Done / Skip buttons always fit above the nav bar. The header
+        // keeps to DIAL_HEADER_ROOM because its texts are single-line.
+        val fitWidth = (maxHeight - DIAL_HEADER_ROOM - DIAL_EXTRA_HEIGHT) * 2
+        val dialModifier = Modifier.widthIn(max = maxOf(fitWidth, DIAL_MIN_WIDTH))
+        val dial = @Composable { modifier: Modifier ->
             HabitDial(
                 items = state.items,
                 nowId = state.nowId,
@@ -459,16 +479,17 @@ private fun DialSection(
                 onUndo = onUndo,
                 onSnooze = onSnooze,
                 onSkip = onSkip,
-                onOpen = onOpen
+                onOpen = onOpen,
+                modifier = modifier
             )
         }
         // Short screens scroll instead of squeezing the dial.
         if (maxHeight >= 380.dp) {
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(VxSpace.sm))
                 RoutineHeader(state, onToggleView, onOpenRoutine, onAddHabit)
                 Spacer(Modifier.weight(0.8f))
-                dial()
+                dial(dialModifier)
                 // The offer lives in the space under the dial, so its late arrival never moves the dial;
                 // it shows only where it fits.
                 BoxWithConstraints(Modifier.weight(1.2f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
@@ -476,11 +497,11 @@ private fun DialSection(
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(VxSpace.sm))
                 RoutineHeader(state, onToggleView, onOpenRoutine, onAddHabit)
                 Spacer(Modifier.height(VxSpace.md))
-                dial()
+                dial(Modifier) // scrolls, so no height limit: full width
                 if (rewardOffered) rewardOffer()
             }
         }
