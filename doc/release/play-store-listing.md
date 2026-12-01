@@ -48,6 +48,7 @@ Checked on **30 Nov 2026** against commit `398289b` (branch `development`); the 
 | F1 | **Fixed** | No `\'` left in Compose strings. |
 | F2 | Open | Smoke-test the minified build on a device through internal testing (AGP upgrade still advised). |
 | F3 | **Fixed** | Licences list Google Mobile Ads SDK + UMP, Firebase, AndroidX Fragment/Lifecycle. |
+| U1 | **Fixed** | 1.0 shows only offline-working features (UI/UX audit 2026-12-01, `global-release.md` § 6); a "Rate VAJRAX on Google Play" row (Profile › About) and the Play in-app review after a completed day (at most once in 60 days, after 7 days installed and 3 completed days). Online features: `release-2.0-plan.md`. |
 | Rules | **Written, not deployed** | `firebase/firestore.rules`: feedback is create-only (exact fields, sizes, server time), never readable from a client; everything else closed. 12 emulator tests pass. Owner: deploy (`global-release.md` § 4 item 8). |
 | F4 | **Fixed** | Anchored adaptive banner pinned above the list with at least 24 dp clear space on both sides (2026-11-30 device test), space reserved while loading, no slot when offline, dropped on load failure, `pause`/`resume`/`destroy` follow the activity; rewarded ad cached per process; the Ad-free day offer moved to the end of the list so its late arrival never moves the banner. |
 | F5 | **Fixed** | Crashlytics never sends from debug builds; unused `src/main/AndroidManifest.xml` deleted; manifest comment corrected. |
